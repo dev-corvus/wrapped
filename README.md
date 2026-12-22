@@ -1,6 +1,6 @@
-# Álbum Alura - Imersão
+# Álbum de Memórias
 
-Projeto de exemplo para um álbum de figurinhas com frontend e backend.
+Template estático de álbum de figurinhas para guardar marcos anuais e lembranças.
 
 ## Objetivo
 
@@ -8,18 +8,22 @@ Criar uma API em Python usando FastAPI para servir figurinhas e imagens, além d
 
 ## Funcionalidades
 
-- `main.py`: servidor FastAPI com:
-  - endpoint `GET /` retornando `{"mensagem": "Olá, mundo! 🌍"}`
-  - endpoint `GET /figurinhas` que retorna a lista de figurinhas
-  - endpoint `GET /figurinhas/{id}/imagem` que retorna a imagem da figurinha
-  - configuração CORS para aceitar qualquer origem
-  - montagem de arquivos estáticos em `/imgs`
+- `index.html`: capa, índice, lista de anos preenchidos e páginas de lembranças.
+- `style.css`: tema visual e layout responsivo do álbum.
+- `app.js`: navegação com virada de páginas, teclado, índice e controle de som.
+- `docs/`: cópia publicada pelo GitHub Pages.
 
-- `index.html`: frontend estático do álbum com navegação e visualização de páginas.
-- `style.css`: estilos do frontend, incluindo o esquema de cores no bloco `:root`.
-- `app.js`: lógica do álbum, animações, controles e interações do usuário.
-- `figurinhas/`: pasta com as imagens das figurinhas.
-- `prompts/`: arquivos de exercícios e instruções usadas para evoluir o projeto.
+## Login e persistência
+
+Execute o servidor local:
+
+```powershell
+uvicorn main:app --reload
+```
+
+Abra `http://localhost:8000`, crie uma conta com email e senha de pelo menos 8 caracteres.
+Usuários, sessões e mídias dos adesivos ficam armazenados no arquivo `album.db`.
+O login permanece ativo permanentemente até que o usuário saia ou os dados do servidor sejam removidos.
 
 ## GitHub Pages
 

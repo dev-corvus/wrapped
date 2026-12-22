@@ -1,17 +1,20 @@
-# ===================================================
-# Alura Album — API — Versão final
-# ===================================================
+import hashlib
+import secrets
+import sqlite3
+import time
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-import os
-import glob
 
-app = FastAPI()
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE = BASE_DIR / "album.db"
+SESSION_COOKIE = "memory_album_session"
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
-# Libera o acesso para o frontend (qualquer origem pode chamar a API)
+app = FastAPI(title="Memory Album")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -20,80 +23,178 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Caminhos absolutos: o servidor acha a pasta de imagens
-# independente de onde o comando for executado
-PASTA_BASE = os.path.dirname(os.path.abspath(__file__))
-PASTA_IMAGENS = os.path.join(PASTA_BASE, "figurinhas")
 
-# Monta a pasta de arquivos estáticos em /imgs para servir as imagens
-app.mount("/imgs", StaticFiles(directory=PASTA_IMAGENS), name="imgs")
-
-# Serve the static frontend from `docs/` when deployed together with the API.
-# This avoids CORS issues when the site and API share the same origin.
-PASTA_DOCS = os.path.join(PASTA_BASE, "docs")
-if os.path.isdir(PASTA_DOCS):
-    app.mount("/", StaticFiles(directory=PASTA_DOCS, html=True), name="site")
-
-# Lista de figurinhas do álbum.
-# As figurinhas sem imagem na pasta figurinhas/ ficam comentadas
-# até a imagem ser adicionada.
-figurinhas = [
-    {"id": 1,  "nome": "Alan Turing",         "categoria": "IA",                "imagem_url": "/figurinhas/1/imagem"},
-    {"id": 2,  "nome": "John McCarthy",       "categoria": "IA",                "imagem_url": "/figurinhas/2/imagem"},
-    {"id": 3,  "nome": "Sam Altman",          "categoria": "IA",                "imagem_url": "/figurinhas/3/imagem"},
-    {"id": 4,  "nome": "Geoffrey Hinton",     "categoria": "IA",                "imagem_url": "/figurinhas/4/imagem"},
-    {"id": 5,  "nome": "Yann LeCun",          "categoria": "IA",                "imagem_url": "/figurinhas/5/imagem"},
-    {"id": 6,  "nome": "Guido van Rossum",    "categoria": "Linguagens",        "imagem_url": "/figurinhas/6/imagem"},
-    {"id": 7,  "nome": "Tim Berners-Lee",     "categoria": "Web",               "imagem_url": "/figurinhas/7/imagem"},
-    {"id": 8,  "nome": "Ray Kurzweil",        "categoria": "IA",                "imagem_url": "/figurinhas/8/imagem"},
-    {"id": 9,  "nome": "Travis Oliphant",     "categoria": "Dados",             "imagem_url": "/figurinhas/9/imagem"},
-    {"id": 10, "nome": "Wes McKinney",        "categoria": "Dados",             "imagem_url": "/figurinhas/10/imagem"},
-    {"id": 11, "nome": "Edgar Codd",          "categoria": "Banco de Dados",    "imagem_url": "/figurinhas/11/imagem"},
-    {"id": 12, "nome": "Larry Ellison",       "categoria": "Banco de Dados",    "imagem_url": "/figurinhas/12/imagem"},
-    {"id": 13, "nome": "Michael Stonebraker", "categoria": "Banco de Dados",    "imagem_url": "/figurinhas/13/imagem"},
-    {"id": 14, "nome": "Salvatore Sanfilippo","categoria": "Banco de Dados",    "imagem_url": "/figurinhas/14/imagem"},
-    {"id": 15, "nome": "Eliot Horowitz",      "categoria": "Banco de Dados",    "imagem_url": "/figurinhas/15/imagem"},
-    {"id": 16, "nome": "Linus Torvalds",      "categoria": "Sistemas",          "imagem_url": "/figurinhas/16/imagem"},
-    {"id": 17, "nome": "Dennis Ritchie",      "categoria": "Linguagens",        "imagem_url": "/figurinhas/17/imagem"},
-    {"id": 18, "nome": "Richard Stallman",    "categoria": "Software Livre",    "imagem_url": "/figurinhas/18/imagem"},
-    {"id": 19, "nome": "Bill Gates",          "categoria": "Empreendedorismo",  "imagem_url": "/figurinhas/19/imagem"},
-    {"id": 20, "nome": "Steve Jobs",          "categoria": "Empreendedorismo",  "imagem_url": "/figurinhas/20/imagem"},
-    # Time Alura — confira os nomes completos antes de publicar
-    {"id": 21, "nome": "Paulo",               "categoria": "Alura",             "imagem_url": "/figurinhas/21/imagem"},
-    {"id": 22, "nome": "Guilherme",           "categoria": "Alura",             "imagem_url": "/figurinhas/22/imagem"},
-    {"id": 23, "nome": "Gus",                 "categoria": "Alura",             "imagem_url": "/figurinhas/23/imagem"},
-    {"id": 24, "nome": "Mauricio",            "categoria": "Alura",             "imagem_url": "/figurinhas/24/imagem"},
-    {"id": 25, "nome": "Andre",               "categoria": "Alura",             "imagem_url": "/figurinhas/25/imagem"},
-    {"id": 26, "nome": "Guilherme",           "categoria": "Alura",             "imagem_url": "/figurinhas/26/imagem"},
-    {"id": 27, "nome": "Gi",                  "categoria": "Alura",             "imagem_url": "/figurinhas/27/imagem"},
-    {"id": 28, "nome": "Vinicius",            "categoria": "Alura",             "imagem_url": "/figurinhas/28/imagem"},
-    {"id": 29, "nome": "Rafa",                "categoria": "Alura",             "imagem_url": "/figurinhas/29/imagem"},
-    {"id": 30, "nome": "Theuxdev",           "categoria": "Alura",             "imagem_url": "/figurinhas/30/imagem"},
-]
+def database():
+    connection = sqlite3.connect(DATABASE)
+    connection.row_factory = sqlite3.Row
+    return connection
 
 
-@app.get("/")
-def hello_world():
-    # Retorna uma mensagem simples para verificar se o servidor está funcionando
-    return {"mensagem": "Olá, mundo! 🌍"}
+with database() as connection:
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        );
+        CREATE TABLE IF NOT EXISTS stickers (
+            user_id INTEGER NOT NULL,
+            slot_id TEXT NOT NULL,
+            media_type TEXT NOT NULL,
+            media BLOB NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY(user_id, slot_id),
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        );
+        """
+    )
 
 
-@app.get("/figurinhas")
-def listar_figurinhas():
-    # Devolve o JSON com todas as figurinhas do álbum
-    return figurinhas
+def hash_password(password: str, salt: str):
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt.encode("utf-8"), 120000
+    ).hex()
 
 
-@app.get("/figurinhas/{id}/imagem")
-def imagem_da_figurinha(id: int):
-    # Procura o arquivo que começa com o número da figurinha (ex: "07-Tim.jpeg").
-    # O [!0-9] logo depois do número evita que o id 1 case com "10-Wes.jpg".
-    padrao = os.path.join(PASTA_IMAGENS, f"{id:02d}[!0-9]*")
-    arquivos = glob.glob(padrao)
+def current_user(request: Request):
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token:
+        raise HTTPException(status_code=401, detail="Login required")
+    with database() as connection:
+        row = connection.execute(
+            """
+            SELECT users.id, users.email
+            FROM sessions
+            JOIN users ON users.id = sessions.user_id
+            WHERE sessions.token = ?
+            """,
+            (token,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="Session expired")
+    return row
 
-    # Nenhum arquivo encontrado para esse id
-    if not arquivos:
-        raise HTTPException(status_code=404, detail="Figurinha não encontrada")
 
-    # Entrega os bytes da imagem (o FastAPI descobre o Content-Type pela extensão)
-    return FileResponse(arquivos[0])
+def create_session(user_id: int):
+    token = secrets.token_urlsafe(32)
+    expires_at = 0
+    with database() as connection:
+        connection.execute(
+            "INSERT INTO sessions(token, user_id, expires_at) VALUES (?, ?, ?)",
+            (token, user_id, expires_at),
+        )
+    return token
+
+
+def session_response(payload: dict, token: str):
+    response = Response(content='{"ok":true}', media_type="application/json")
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+@app.post("/api/signup")
+async def signup(email: str = Form(...), password: str = Form(...)):
+    normalized_email = email.strip().lower()
+    if "@" not in normalized_email or len(password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Use a valid email and a password with at least 8 characters.",
+        )
+    salt = secrets.token_hex(16)
+    password_hash = hash_password(password, salt)
+    try:
+        with database() as connection:
+            cursor = connection.execute(
+                "INSERT INTO users(email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)",
+                (normalized_email, password_hash, salt, int(time.time())),
+            )
+            user_id = cursor.lastrowid
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    return session_response({"email": normalized_email}, create_session(user_id))
+
+
+@app.post("/api/login")
+async def login(email: str = Form(...), password: str = Form(...)):
+    normalized_email = email.strip().lower()
+    with database() as connection:
+        user = connection.execute(
+            "SELECT id, password_hash, password_salt FROM users WHERE email = ?",
+            (normalized_email,),
+        ).fetchone()
+    if not user or hash_password(password, user["password_salt"]) != user["password_hash"]:
+        raise HTTPException(status_code=401, detail="Email or password is incorrect.")
+    return session_response({"email": normalized_email}, create_session(user["id"]))
+
+
+@app.post("/api/logout")
+async def logout(request: Request):
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        with database() as connection:
+            connection.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    response = Response(content='{"ok":true}', media_type="application/json")
+    response.delete_cookie(SESSION_COOKIE)
+    return response
+
+
+@app.get("/api/me")
+async def me(request: Request):
+    user = current_user(request)
+    return {"email": user["email"]}
+
+
+@app.put("/api/stickers/{slot_id}")
+async def upload_sticker(request: Request, slot_id: str, file: UploadFile = File(...)):
+    user = current_user(request)
+    contents = await file.read()
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="The file exceeds 25 MB.")
+    if not file.content_type or not (
+        file.content_type.startswith("image/")
+        or file.content_type.startswith("video/")
+    ):
+        raise HTTPException(status_code=415, detail="Only images and videos are supported.")
+    with database() as connection:
+        connection.execute(
+            """
+            INSERT INTO stickers(user_id, slot_id, media_type, media, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, slot_id) DO UPDATE SET
+                media_type = excluded.media_type,
+                media = excluded.media,
+                updated_at = excluded.updated_at
+            """,
+            (user["id"], slot_id, file.content_type, contents, int(time.time())),
+        )
+    return {"ok": True}
+
+
+@app.get("/api/stickers/{slot_id}")
+async def get_sticker(request: Request, slot_id: str):
+    user = current_user(request)
+    with database() as connection:
+        sticker = connection.execute(
+            "SELECT media_type, media FROM stickers WHERE user_id = ? AND slot_id = ?",
+            (user["id"], slot_id),
+        ).fetchone()
+    if not sticker:
+        return Response(status_code=204)
+    return Response(content=sticker["media"], media_type=sticker["media_type"])
+
+
+app.mount("/", StaticFiles(directory=BASE_DIR / "docs", html=True), name="website")

@@ -1,368 +1,197 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alura Album - Copa do Mundo Tech</title>
-    <!-- Google Fonts -->
+    <title>Meu Álbum de Memórias</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;800&display=swap"
-        rel="stylesheet">
-    <!-- Style -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- Sound Control -->
-    <button id="sound-toggle" class="sound-btn" aria-label="Alternar som">
-        <svg class="sound-icon-on" viewBox="0 0 24 24" width="24" height="24">
-            <path fill="currentColor"
-                d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z" />
-        </svg>
-        <svg class="sound-icon-off hidden" viewBox="0 0 24 24" width="24" height="24">
-            <path fill="currentColor"
-                d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.5C15.58,18 14.83,18.4 14,18.71V20.77C15.38,20.44 16.63,19.78 17.7,18.9L20.73,21.93L22,20.66L4.27,3M14,3.23V5.29C14.73,5.5 15.43,5.83 16.07,6.26L14.59,7.74C14.41,7.65 14.21,7.58 14,7.54V9.54L19,14.54C19,13.7 19,12.85 19,12C19,7.72 16,4.14 14,3.23M16.5,12C16.5,11.2 16.1,10.5 15.5,10.05L14,11.55V12.45L15.46,13.9C15.48,13.28 16.5,12.62 16.5,12Z" />
-        </svg>
-    </button>
-
-    <!-- Navigation Arrows -->
-    <button id="btn-prev" class="nav-btn nav-btn-left" aria-label="Página Anterior">
-        <svg viewBox="0 0 24 24" width="36" height="36">
-            <path fill="currentColor" d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" />
-        </svg>
-    </button>
-    <button id="btn-next" class="nav-btn nav-btn-right" aria-label="Próxima Página">
-        <svg viewBox="0 0 24 24" width="36" height="36">
-            <path fill="currentColor" d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" />
-        </svg>
-    </button>
-
-    <!-- Album Container -->
-    <div class="album-viewport" id="album-viewport">
-        <div class="flip-book" id="book">
-
-            <!-- PAGINA 0: CAPA -->
-            <div class="page page-cover" data-density="hard">
-                <div class="page-content cover-content">
-                    <div class="cover-header">
-                        <span class="cover-seal">COLEÇÃO OFICIAL</span>
-                    </div>
-                    <div class="cover-body">
-                        <h1 class="cover-title glitch" data-text="ALURA">ALURA</h1>
-                        <h2 class="cover-subtitle glitch" data-text="ALBUM">ALBUM</h2>
-                        <div class="cover-art">
-                            <div class="art-grid"></div>
-
-                            <!-- Floating Mini Cards Silhouette Collage -->
-                            <div class="mini-card mc-turing">
-                                <div class="mc-avatar">AI</div>
-                                <span class="mc-num">#01</span>
-                            </div>
-                            <div class="mini-card mc-guido">
-                                <div class="mc-avatar">PY</div>
-                                <span class="mc-num">#06</span>
-                            </div>
-                            <div class="mini-card mc-jobs">
-                                <div class="mc-avatar">OS</div>
-                                <span class="mc-num">#20</span>
-                            </div>
-
-                            <!-- Central Glowing 3D Tech Sphere -->
-                            <div class="tech-sphere">
-                                <div class="sphere-core">
-                                    <svg class="art-logo" viewBox="0 0 24 24">
-                                        <path d="M12 2L2 22h20L12 2zm0 4l6.5 13h-13L12 6z" />
-                                    </svg>
-                                </div>
-                                <div class="sphere-ring ring-1"></div>
-                                <div class="sphere-ring ring-2"></div>
-                            </div>
-                        </div>
-                        <p class="cover-footer-text">A SELEÇÃO DE GIGANTES DA TECNOLOGIA</p>
-                    </div>
-                    <div class="cover-footer">
-                        <span>2026 IMERSÃO JULHO</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PAGINA 1: IA -->
-            <div class="page page-left">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-ia">IA</span>
-                        <h3 class="page-title">Pioneiros da Inteligência Artificial</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#01</div>
-                            <div class="slot-name">Alan Turing</div>
-                            <div class="slot-role">Fundamentos da computação e do conceito de IA</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#02</div>
-                            <div class="slot-name">John McCarthy</div>
-                            <div class="slot-role">Criou o termo "Artificial Intelligence"</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#03</div>
-                            <div class="slot-name">Sam Altman</div>
-                            <div class="slot-role">Co-fundador e CEO da OpenAI</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#04</div>
-                            <div class="slot-name">Geoffrey Hinton</div>
-                            <div class="slot-role">Deep learning e redes neurais modernas</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#05</div>
-                            <div class="slot-name">Yann LeCun</div>
-                            <div class="slot-role">Redes convolucionais e visão computacional</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 1</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 2: PYTHON -->
-            <div class="page page-right">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-python">PYTHON</span>
-                        <h3 class="page-title">Arquitetos da Simplicidade</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#06</div>
-                            <div class="slot-name">Guido van Rossum</div>
-                            <div class="slot-role">Criador da linguagem Python</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#07</div>
-                            <div class="slot-name">Tim Peters</div>
-                            <div class="slot-role">Autor do "Zen of Python"</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#08</div>
-                            <div class="slot-name">Raymond Hettinger</div>
-                            <div class="slot-role">Um dos maiores educadores de Python</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#09</div>
-                            <div class="slot-name">Travis Oliphant</div>
-                            <div class="slot-role">Criador do NumPy</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#10</div>
-                            <div class="slot-name">Wes McKinney</div>
-                            <div class="slot-role">Criador do pandas</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 2</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 3: BANCO DE DADOS -->
-            <div class="page page-left">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-db">BANCO DE DADOS</span>
-                        <h3 class="page-title">Arquitetos de Bancos de Dados</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#11</div>
-                            <div class="slot-name">Edgar F. Codd</div>
-                            <div class="slot-role">Inventor do modelo relacional</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#12</div>
-                            <div class="slot-name">Larry Ellison</div>
-                            <div class="slot-role">Fundador da Oracle Corporation</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#13</div>
-                            <div class="slot-name">Michael Widenius</div>
-                            <div class="slot-role">Criador do MySQL</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#14</div>
-                            <div class="slot-name">Salvatore Sanfilippo</div>
-                            <div class="slot-role">Criador do Redis</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#15</div>
-                            <div class="slot-name">Eliot Horowitz</div>
-                            <div class="slot-role">Cocriador do MongoDB</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 3</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 4: SISTEMAS OPERACIONAIS -->
-            <div class="page page-right">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-os">SISTEMAS OPERACIONAIS</span>
-                        <h3 class="page-title">Arquitetos da Computação Moderna</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#16</div>
-                            <div class="slot-name">Linus Torvalds</div>
-                            <div class="slot-role">Criador do Linux & Git</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#17</div>
-                            <div class="slot-name">Dennis Ritchie</div>
-                            <div class="slot-role">Co-criador do Unix & C</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#18</div>
-                            <div class="slot-name">Richard Stallman</div>
-                            <div class="slot-role">Projeto GNU / Free Software</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#19</div>
-                            <div class="slot-name">Bill Gates</div>
-                            <div class="slot-role">Co-fundador da Microsoft</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#20</div>
-                            <div class="slot-name">Steve Jobs</div>
-                            <div class="slot-role">Co-fundador da Apple</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 4</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 5: BRASIL - PARTE 1 -->
-            <div class="page page-left">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-brasil">BRASIL</span>
-                        <h3 class="page-title">Celebridades Tech - Vol. 1</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#21</div>
-                            <div class="slot-name">Paulo Silveira</div>
-                            <div class="slot-role">Co-fundador da Alura</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#22</div>
-                            <div class="slot-name">Guilherme Silveira</div>
-                            <div class="slot-role">Co-fundador da Alura</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#23</div>
-                            <div class="slot-name">Gustavo Guanabara</div>
-                            <div class="slot-role">Criador do Curso em Vídeo</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#24</div>
-                            <div class="slot-name">Maurício Aniche</div>
-                            <div class="slot-role">Engenharia de Software / Educador</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#25</div>
-                            <div class="slot-name">Andre David</div>
-                            <div class="slot-role">Coordenador da FIAP</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 5</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 6: BRASIL - PARTE 2 -->
-            <div class="page page-right">
-                <div class="page-content">
-                    <div class="page-header">
-                        <span class="tech-badge badge-brasil">BRASIL</span>
-                        <h3 class="page-title">Celebridades Tech - Vol. 2</h3>
-                    </div>
-                    <div class="stickers-grid">
-                        <div class="sticker-slot">
-                            <div class="slot-number">#26</div>
-                            <div class="slot-name">Guilherme Lima</div>
-                            <div class="slot-role">Alura / Tech Educator</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#27</div>
-                            <div class="slot-name">Gi Space Coding</div>
-                            <div class="slot-role">Giovanna Souza / Creator</div>
-                        </div>
-                        <div class="sticker-slot special-slot">
-                            <div class="slot-number">#28</div>
-                            <div class="slot-name">Vinicius Neves</div>
-                            <div class="slot-role">Desenvolvedor FullStack</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#29</div>
-                            <div class="slot-name">Rafaela Ballerini</div>
-                            <div class="slot-role">Alura / Tech Educator</div>
-                        </div>
-                        <div class="sticker-slot">
-                            <div class="slot-number">#30</div>
-                            <div class="slot-name">Você</div>
-                            <div class="slot-role">Coloque sua figurinha aqui!</div>
-                        </div>
-                    </div>
-                    <div class="page-footer">Pág. 6</div>
-                </div>
-            </div>
-
-            <!-- PAGINA 7: CONTRACAPA -->
-            <div class="page page-cover-back" data-density="hard">
-                <div class="page-content cover-back-content">
-                    <div class="cover-back-header">
-                        <h2>ALURA ALBUM</h2>
-                    </div>
-                    <div class="cover-back-body">
-                        <div class="tech-logo-collage">
-                            <span>IA</span> • <span>PYTHON</span> • <span>BANCO DE DADOS</span> • <span>SISTEMAS
-                                OPERACIONAIS</span> • <span>DEV'S DO BRASIL</span>
-                        </div>
-                        <p class="summary-text">
-                            O Alura Album é um tributo interativo à história e evolução do desenvolvimento de software.
-                            Juntando as mentes mais brilhantes nacionais e internacionais que moldam o futuro tech.
-                        </p>
-                        <div class="barcode-container">
-                            <div class="barcode">
-                                <!-- Simulated barcode lines -->
-                                <div class="bar"></div>
-                                <div class="bar thin"></div>
-                                <div class="bar"></div>
-                                <div class="bar thick"></div>
-                                <div class="bar thin"></div>
-                                <div class="bar"></div>
-                                <div class="bar thick"></div>
-                                <div class="bar"></div>
-                                <div class="bar thin"></div>
-                                <div class="bar thick"></div>
-                            </div>
-                            <span class="barcode-number">9 788575 228494</span>
-                        </div>
-                    </div>
-                    <div class="cover-back-footer">
-                        <span>Imersão Julho • Alura • 2026</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
+    <div id="auth-screen" class="auth-screen" aria-modal="true" role="dialog" aria-label="Acesso ao álbum">
+        <form id="auth-form" class="auth-card">
+            <span class="auth-kicker">ÁLBUM PESSOAL</span>
+            <h2 id="auth-title">Entrar no álbum</h2>
+            <p id="auth-description">Acesse suas lembranças em qualquer dispositivo.</p>
+            <label for="auth-email">Email</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" required>
+            <label for="auth-password">Senha</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+            <p id="auth-error" class="auth-error" role="alert"></p>
+            <button id="auth-submit" class="auth-submit" type="submit">Entrar</button>
+            <button id="auth-switch" class="auth-switch" type="button">Criar uma conta</button>
+        </form>
     </div>
+    <div class="preferences" aria-label="Display preferences">
+        <button id="theme-toggle" class="preference-button" type="button" aria-label="Switch to dark mode" title="Dark mode">
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12.3,2A9.7,9.7,0,0,0,12.3,21.4A10.2,10.2,0,0,0,21.8,16A8.4,8.4,0,0,1,12.3,2Z"/></svg>
+            <svg class="theme-icon-sun hidden" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12,7A5,5,0,1,1,7,12A5,5,0,0,1,12,7M12,1L14.3,5.1L19,3.4L17.3,8.1L21.4,10.4L17.3,12.7L19,17.4L14.3,15.7L12,19.8L9.7,15.7L5,17.4L6.7,12.7L2.6,10.4L6.7,8.1L5,3.4L9.7,5.1Z"/></svg>
+        </button>
+        <button id="language-toggle" class="preference-button language-toggle" type="button" aria-label="Switch to Portuguese" title="Português">PT-BR</button>
+    </div>
+    <button id="account-button" class="account-button hidden" type="button" aria-label="Account">Account</button>
+    <button id="sound-toggle" class="sound-btn" aria-label="Alternar som">
+        <svg class="sound-icon-on" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/></svg>
+        <svg class="sound-icon-off hidden" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.5C15.58,18 14.83,18.4 14,18.71V20.77C15.38,20.44 16.63,19.78 17.7,18.9L20.73,21.93L22,20.66L4.27,3M14,3.23V5.29C14.73,5.5 15.43,5.83 16.07,6.26L14.59,7.74C14.41,7.65 14.21,7.58 14,7.54V9.54L19,14.54C19,13.7 19,12.85 19,12C19,7.72 16,4.14 14,3.23M16.5,12C16.5,11.2 16.1,10.5 15.5,10.05L14,11.55V12.45L15.46,13.9C15.48,13.28 16.5,12.62 16.5,12Z"/></svg>
+    </button>
 
-    <!-- Page Flip Library -->
+    <button id="btn-prev" class="nav-btn nav-btn-left" aria-label="Página anterior">
+        <svg viewBox="0 0 24 24" width="36" height="36"><path fill="currentColor" d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg>
+    </button>
+    <button id="btn-next" class="nav-btn nav-btn-right" aria-label="Próxima página">
+        <svg viewBox="0 0 24 24" width="36" height="36"><path fill="currentColor" d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg>
+    </button>
+
+    <main class="album-viewport" id="album-viewport">
+        <div class="flip-book" id="book">
+            <section class="page page-cover" data-density="hard">
+                <div class="page-content cover-content">
+                    <span class="cover-kicker">ÁLBUM DE MEMÓRIAS</span>
+                    <div class="cover-emblem"><span>✦</span></div>
+                    <h1 class="cover-title">Meu Álbum</h1>
+                    <p class="cover-year">2026</p>
+                    <p class="cover-caption">Pequenos momentos, grandes histórias</p>
+                    <span class="cover-edition">EDIÇÃO ESPECIAL</span>
+                </div>
+            </section>
+
+            <section class="page page-left">
+                <div class="page-content index-content">
+                    <header class="page-header">
+                        <span class="eyebrow">SUMÁRIO</span>
+                        <h2 class="page-title">Índice do álbum</h2>
+                    </header>
+                    <nav class="album-index" aria-label="Índice">
+                        <button class="index-item" data-page="2"><span>01</span><strong>Família & Lar</strong><em>Pág. 2</em></button>
+                        <button class="index-item" data-page="3"><span>02</span><strong>Amizades</strong><em>Pág. 3</em></button>
+                        <button class="index-item" data-page="4"><span>03</span><strong>Viagens & Passeios</strong><em>Pág. 4</em></button>
+                        <button class="index-item" data-page="5"><span>04</span><strong>Conquistas</strong><em>Pág. 5</em></button>
+                        <button class="index-item" data-page="6"><span>05</span><strong>Descobertas</strong><em>Pág. 6</em></button>
+                        <button class="index-item" data-page="7"><span>06</span><strong>Momentos Especiais</strong><em>Pág. 7</em></button>
+                    </nav>
+                    <footer class="page-footer">Índice</footer>
+                </div>
+            </section>
+
+            <section class="page page-right">
+                <div class="page-content year-index-content">
+                    <header class="page-header">
+                        <span class="eyebrow">COLEÇÃO</span>
+                        <h2 class="page-title">Anos preenchidos</h2>
+                    </header>
+                    <div class="year-list">
+                        <button class="year-card" data-year="2025"><span>2025</span><strong>Um ano de novas histórias</strong><em>Ver álbum</em></button>
+                        <button class="year-card" data-year="2024"><span>2024</span><strong>Momentos para guardar</strong><em>Ver álbum</em></button>
+                        <button class="year-card" data-year="2023"><span>2023</span><strong>Capítulo memorável</strong><em>Ver álbum</em></button>
+                        <button class="year-card current-year" data-year="2026"><span>2026</span><strong>Este álbum está em andamento</strong><em>Edição atual</em></button>
+                    </div>
+                    <p class="year-note">Troque os exemplos pelos anos que já completou.</p>
+                    <footer class="page-footer">Arquivos pessoais</footer>
+                </div>
+            </section>
+
+            <section class="page page-left">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-warm">01</span><h2 class="page-title">Família & Lar</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#01</span><h3 class="slot-name">Quem marcou</h3><p class="slot-role">Escreva uma pequena lembrança</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#02</span><h3 class="slot-name">Em casa</h3><p class="slot-role">Adicione uma foto ou frase</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#03</span><h3 class="slot-name">Momento em família</h3><p class="slot-role">O que tornou este dia especial?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#04</span><h3 class="slot-name">Uma tradição</h3><p class="slot-role">Algo que vale repetir</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#05</span><h3 class="slot-name">Uma novidade</h3><p class="slot-role">Uma mudança importante</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 2</span><span>Família & Lar</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-right">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-purple">02</span><h2 class="page-title">Amizades</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#06</span><h3 class="slot-name">Novo amigo</h3><p class="slot-role">Como vocês se conheceram?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#07</span><h3 class="slot-name">Plano perfeito</h3><p class="slot-role">Aquela tarde inesquecível</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#08</span><h3 class="slot-name">Encontro especial</h3><p class="slot-role">Quem estava com você?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#09</span><h3 class="slot-name">Riso garantido</h3><p class="slot-role">Conte o motivo</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#10</span><h3 class="slot-name">Obrigado</h3><p class="slot-role">Uma pessoa para lembrar</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 3</span><span>Amizades</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-left">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-blue">03</span><h2 class="page-title">Viagens & Passeios</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#11</span><h3 class="slot-name">Destino</h3><p class="slot-role">Para onde você foi?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#12</span><h3 class="slot-name">Melhor vista</h3><p class="slot-role">Descreva o cenário</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#13</span><h3 class="slot-name">Aventura</h3><p class="slot-role">O que você não esquece?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#14</span><h3 class="slot-name">Sabores</h3><p class="slot-role">Uma comida ou bebida especial</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#15</span><h3 class="slot-name">Próximo destino</h3><p class="slot-role">Onde você sonha ir?</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 4</span><span>Viagens & Passeios</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-right">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-green">04</span><h2 class="page-title">Conquistas</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#16</span><h3 class="slot-name">Meta alcançada</h3><p class="slot-role">Celebre o resultado</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#17</span><h3 class="slot-name">Aprendizado</h3><p class="slot-role">O que você descobriu?</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#18</span><h3 class="slot-name">Grande conquista</h3><p class="slot-role">Registre o seu momento</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#19</span><h3 class="slot-name">Superação</h3><p class="slot-role">Que obstáculo você venceu?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#20</span><h3 class="slot-name">Próxima meta</h3><p class="slot-role">O que vem depois?</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 5</span><span>Conquistas</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-left">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-yellow">05</span><h2 class="page-title">Descobertas</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#21</span><h3 class="slot-name">Novo hobby</h3><p class="slot-role">O que você começou a fazer?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#22</span><h3 class="slot-name">Novo lugar</h3><p class="slot-role">Um canto favorito</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#23</span><h3 class="slot-name">Uma paixão</h3><p class="slot-role">O que ganhou seu coração?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#24</span><h3 class="slot-name">Livro ou filme</h3><p class="slot-role">Algo que mudou sua ideia</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#25</span><h3 class="slot-name">Sobre você</h3><p class="slot-role">O que aprendeu sobre si?</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 6</span><span>Descobertas</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-right">
+                <div class="page-content">
+                    <header class="page-header"><span class="tech-badge badge-pink">06</span><h2 class="page-title">Momentos Especiais</h2></header>
+                    <div class="stickers-grid">
+                        <article class="sticker-slot"><span class="slot-number">#26</span><h3 class="slot-name">Dia inesquecível</h3><p class="slot-role">Guarde os detalhes</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#27</span><h3 class="slot-name">Surpresa</h3><p class="slot-role">Algo inesperado aconteceu</p></article>
+                        <article class="sticker-slot special-slot"><span class="slot-number">#28</span><h3 class="slot-name">Minha memória favorita</h3><p class="slot-role">Por que ela é tão especial?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#29</span><h3 class="slot-name">Celebrar</h3><p class="slot-role">Qual foi a ocasião?</p></article>
+                        <article class="sticker-slot"><span class="slot-number">#30</span><h3 class="slot-name">Este sou eu</h3><p class="slot-role">Coloque sua figurinha aqui</p></article>
+                    </div>
+                    <footer class="page-footer"><span>Pág. 7</span><span>Momentos Especiais</span></footer>
+                </div>
+            </section>
+
+            <section class="page page-cover-back" data-density="hard">
+                <div class="page-content cover-back-content">
+                    <p class="back-kicker">FIM DE MAIS UM CAPÍTULO</p>
+                    <h2>Até o próximo ano</h2>
+                    <p class="summary-text">As melhores lembranças ficam melhores quando são compartilhadas e guardadas.</p>
+                    <div class="back-signature">
+                        <span>Registrado por</span>
+                        <strong>____________________</strong>
+                        <small>DATA · ____ / ____ / ______</small>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
     <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
-    <!-- Logic -->
     <script src="app.js"></script>
 </body>
-
 </html>

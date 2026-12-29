@@ -25,8 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const AUTH_MARKER_KEY = "album-authenticated";
   const SHARE_PARAM = new URLSearchParams(window.location.search).get("share");
   const ROUTE_YEAR = window.location.pathname.match(/-(\d{4})\/?$/)?.[1];
-  let sharedMode = false;
-  let sharedToken = null;
+  let sharedMode = Boolean(SHARE_PARAM);
+  let sharedToken = SHARE_PARAM;
 
   const authScreen = document.getElementById("auth-screen");
   const authForm = document.getElementById("auth-form");
@@ -226,9 +226,22 @@ document.addEventListener("DOMContentLoaded", () => {
     shareLink.textContent = sharedAlbumUrl || (document.body.dataset.language === "en" ? "Enter your name" : "Digite seu nome");
   }
 
+  function applySharedPermissions() {
+    if (!sharedMode) return;
+    recordedBy.disabled = true;
+    recordedDate.disabled = true;
+    coverIconInput.disabled = true;
+    shareLinkButton.disabled = true;
+    copyLinkButton.disabled = true;
+    shareLink.href = window.location.href;
+    shareLink.textContent = window.location.href;
+    document.body.classList.add("shared-album");
+  }
+
   recordedBy.addEventListener("input", () => {
     localStorage.setItem("album-recorded-by", recordedBy.value);
     updateSharedAlbumUrl();
+    applySharedPermissions();
   });
   recordedDate.addEventListener("input", () => {
     localStorage.setItem("album-recorded-date", recordedDate.value);
@@ -397,6 +410,11 @@ document.addEventListener("DOMContentLoaded", () => {
         sharedMode = false;
         sharedToken = null;
         alert(error.message);
+        if (SHARE_PARAM) {
+          sharedMode = true;
+          sharedToken = SHARE_PARAM;
+          return false;
+        }
       }
     }
     try {
@@ -667,15 +685,18 @@ document.addEventListener("DOMContentLoaded", () => {
       let input = slot.querySelector(".sticker-upload");
 
       if (!input) {
-        slot.setAttribute("role", "button");
-        slot.setAttribute("tabindex", "0");
-        slot.setAttribute("aria-label", "Adicionar foto ou vídeo a esta lembrança");
+        if (!sharedMode) {
+          slot.setAttribute("role", "button");
+          slot.setAttribute("tabindex", "0");
+          slot.setAttribute("aria-label", "Adicionar foto ou vídeo a esta lembrança");
+        }
 
         input = document.createElement("input");
         input.type = "file";
         input.accept = "image/*,video/*";
         input.className = "sticker-upload";
         input.setAttribute("aria-hidden", "true");
+        input.disabled = sharedMode;
         slot.appendChild(input);
 
         const openPicker = (event) => {
@@ -691,12 +712,18 @@ document.addEventListener("DOMContentLoaded", () => {
           input.click();
         };
 
-        slot.addEventListener("click", openPicker);
-        slot.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") openPicker(event);
-        });
+        if (!sharedMode) {
+          slot.addEventListener("click", openPicker);
+          slot.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") openPicker(event);
+          });
+        }
 
         input.addEventListener("change", async () => {
+          if (sharedMode) {
+            input.value = "";
+            return;
+          }
           const file = input.files?.[0];
           if (!file) return;
           if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
@@ -886,6 +913,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     coverIconInput.addEventListener("change", async () => {
+      if (sharedMode) {
+        coverIconInput.value = "";
+        return;
+      }
       const file = coverIconInput.files?.[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {

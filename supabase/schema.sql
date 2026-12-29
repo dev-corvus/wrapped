@@ -21,4 +21,12 @@ CREATE TABLE IF NOT EXISTS public.stickers (
     PRIMARY KEY(user_id, slot_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.share_links (
+    token text PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    year integer NOT NULL,
+    created_at bigint NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON public.sessions(user_id);
+CREATE INDEX IF NOT EXISTS share_links_user_id_idx ON public.share_links(user_id);

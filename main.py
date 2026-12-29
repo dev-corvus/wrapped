@@ -74,6 +74,19 @@ def create_session(user_id: int):
     return token
 
 
+def create_share_link(user_id: int, year: int):
+    token = secrets.token_urlsafe(24)
+    with database() as connection:
+        connection.execute(
+            """
+            INSERT INTO share_links(token, user_id, year, created_at)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (token, user_id, year, int(time.time())),
+        )
+    return token
+
+
 def session_response(payload: dict, token: str):
     response = Response(content='{"ok":true}', media_type="application/json")
     response.set_cookie(
@@ -144,6 +157,52 @@ async def logout(request: Request):
 async def me(request: Request):
     user = current_user(request)
     return {"email": user["email"]}
+
+
+@app.post("/api/share")
+async def create_share(request: Request, year: int = Form(...)):
+    user = current_user(request)
+    if year < 1900 or year > 9999:
+        raise HTTPException(status_code=400, detail="Invalid year.")
+    return {"token": create_share_link(user["id"], year)}
+
+
+@app.get("/api/share/{token}")
+async def get_share(token: str):
+    with database() as connection:
+        share = connection.execute(
+            "SELECT year FROM share_links WHERE token = %s",
+            (token,),
+        ).fetchone()
+    if not share:
+        raise HTTPException(status_code=404, detail="Shared album not found.")
+    return {"year": share["year"]}
+
+
+@app.get("/api/shared/{token}/{slot_id}")
+async def get_shared_sticker(token: str, slot_id: str):
+    with database() as connection:
+        share = connection.execute(
+            "SELECT user_id, year FROM share_links WHERE token = %s",
+            (token,),
+        ).fetchone()
+        if not share:
+            raise HTTPException(status_code=404, detail="Shared album not found.")
+        year = share["year"]
+        if slot_id != f"{year}:year-icon" and not slot_id.startswith(f"{year}:"):
+            raise HTTPException(status_code=404, detail="Sticker not found.")
+        sticker = connection.execute(
+            "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
+            (share["user_id"], slot_id),
+        ).fetchone()
+        if not sticker and slot_id.startswith("2026:sticker-"):
+            sticker = connection.execute(
+                "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
+                (share["user_id"], slot_id.split(":", 1)[1]),
+            ).fetchone()
+    if not sticker:
+        return Response(status_code=204)
+    return Response(content=sticker["media"], media_type=sticker["media_type"])
 
 
 @app.get("/api/years")

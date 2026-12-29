@@ -23,6 +23,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const API_PARAM = new URLSearchParams(window.location.search).get("api");
   const API_BASE_URL = API_PARAM || "";
   const AUTH_MARKER_KEY = "album-authenticated";
+  const SHARE_PARAM = new URLSearchParams(window.location.search).get("share");
+  const ROUTE_YEAR = window.location.pathname.match(/-(\d{4})\/?$/)?.[1];
+  let sharedMode = false;
+  let sharedToken = null;
 
   const authScreen = document.getElementById("auth-screen");
   const authForm = document.getElementById("auth-form");
@@ -46,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const themeIconSun = themeToggle.querySelector(".theme-icon-sun");
 
   async function switchYear(year) {
+    if (sharedMode) return;
     activeYear = Number(year);
     coverYear.textContent = activeYear;
     await setupStickerUploads();
@@ -203,6 +208,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${window.location.origin}/${username}-${year}`;
   }
 
+  async function getShareUrl() {
+    const baseUrl = getSharedAlbumUrl();
+    if (!baseUrl) throw new Error("Enter your name and choose a date.");
+    if (!signedIn) throw new Error("Sign in to share your album.");
+    const year = baseUrl.match(/-(\d{4})$/)?.[1];
+    const formData = new FormData();
+    formData.append("year", year);
+    const response = await apiRequest("/api/share", { method: "POST", body: formData });
+    const { token } = await response.json();
+    return `${baseUrl}?share=${encodeURIComponent(token)}`;
+  }
+
   function updateSharedAlbumUrl() {
     const sharedAlbumUrl = getSharedAlbumUrl();
     shareLink.href = sharedAlbumUrl || "#";
@@ -220,8 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateSharedAlbumUrl();
 
   async function copySharedLink() {
-    const sharedAlbumUrl = getSharedAlbumUrl();
-    if (!sharedAlbumUrl) throw new Error("Enter your name and choose a date.");
+    const sharedAlbumUrl = await getShareUrl();
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(sharedAlbumUrl);
       return;
@@ -239,9 +255,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   shareLinkButton.addEventListener("click", async () => {
-    const sharedAlbumUrl = getSharedAlbumUrl();
-    if (!sharedAlbumUrl) {
-      alert(document.body.dataset.language === "en" ? "Enter your name and choose a date." : "Digite seu nome e selecione uma data.");
+    let sharedAlbumUrl;
+    try {
+      sharedAlbumUrl = await getShareUrl();
+      shareLink.href = sharedAlbumUrl;
+      shareLink.textContent = sharedAlbumUrl;
+    } catch (error) {
+      alert(error.message);
       return;
     }
     if (navigator.share) {
@@ -262,8 +282,8 @@ document.addEventListener("DOMContentLoaded", () => {
   copyLinkButton.addEventListener("click", async () => {
     try {
       await copySharedLink();
-    } catch (_) {
-      alert("Não foi possível copiar o link.");
+    } catch (error) {
+      alert(error.message);
     }
   });
 
@@ -358,6 +378,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function refreshSession() {
+    if (SHARE_PARAM) {
+      sharedMode = true;
+      sharedToken = SHARE_PARAM;
+      signedIn = false;
+      authScreen.classList.add("hidden");
+      accountButton.classList.add("hidden");
+      try {
+        const response = await apiRequest(`/api/share/${encodeURIComponent(sharedToken)}`);
+        const { year } = await response.json();
+        if (!ROUTE_YEAR || Number(ROUTE_YEAR) !== year) throw new Error("Shared album year mismatch.");
+        activeYear = year;
+        coverYear.textContent = activeYear;
+        await setupStickerUploads();
+        await loadCoverIcon(activeYear);
+        return true;
+      } catch (error) {
+        sharedMode = false;
+        sharedToken = null;
+        alert(error.message);
+      }
+    }
     try {
       const response = await apiRequest("/api/me");
       const user = await response.json();
@@ -490,6 +531,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function getYearIcon(year) {
+    if (sharedMode) {
+      const response = await apiRequest(`/api/shared/${encodeURIComponent(sharedToken)}/${encodeURIComponent(`${year}:year-icon`)}`);
+      if (response.status === 204) return null;
+      return await response.blob();
+    }
     if (!signedIn) return null;
     try {
       const response = await apiRequest(`/api/stickers/${encodeURIComponent(`${year}:year-icon`)}`);
@@ -552,6 +598,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function getSticker(slotId) {
+    if (sharedMode) {
+      const response = await apiRequest(`/api/shared/${encodeURIComponent(sharedToken)}/${encodeURIComponent(`${activeYear}:${slotId}`)}`);
+      if (response.status === 204) return null;
+      return await response.blob();
+    }
     if (signedIn) {
       try {
         const response = await apiRequest(`/api/stickers/${encodeURIComponent(`${activeYear}:${slotId}`)}`);
@@ -629,6 +680,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const openPicker = (event) => {
           event.stopPropagation();
+          if (sharedMode) return;
           if (event.target?.tagName === "VIDEO") return;
           if (!signedIn) {
             authError.textContent = "";
@@ -823,6 +875,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     currentYearCard.addEventListener("click", () => switchYear(currentYear));
     coverIconUpload.addEventListener("click", (event) => {
+      if (sharedMode) {
+        event.preventDefault();
+        return;
+      }
       if (!signedIn) {
         event.preventDefault();
         authError.textContent = "";

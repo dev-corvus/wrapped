@@ -113,6 +113,8 @@ html[data-theme="dark"] .year-card { background:rgba(255,255,255,.035); border-c
 .badge-warm { background:var(--rose); } .badge-purple { background:var(--plum); } .badge-blue { background:var(--sky); }
 .badge-green { background:var(--sage); } .badge-yellow { background:var(--yellow); } .badge-pink { background:var(--pink); }
 .page-title { font-family:"DM Serif Display", serif; color:var(--ink); font-size:1.75rem; font-weight:400; }
+.page-title-row { display:flex; align-items:center; gap:10px; }
+.page-title-icon { width:26px; height:26px; flex:0 0 26px; }
 
 .stickers-grid { flex:1; display:grid; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,auto); gap:14px; }
 .sticker-slot { min-height:155px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px; border:2px dashed rgba(111,86,119,.28); border-radius:14px; background:rgba(255,255,255,.42); transition:.25s ease; }
@@ -171,24 +173,29 @@ body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace
 .cover-kicker, .cover-edition { font-size:.68rem; letter-spacing:.32em; }
 .cover-emblem { width:210px; height:210px; display:grid; place-items:center; border:1px solid rgba(255,250,241,.28); border-radius:50%; box-shadow:0 0 0 12px rgba(255,250,241,.035), inset 0 0 30px rgba(223,155,154,.12); }
 .cover-emblem span { width:110px; height:110px; display:grid; place-items:center; border:1px solid var(--gold); border-radius:50%; color:var(--gold); font-size:3rem; }
+.cover-icon-upload { display:grid; place-items:center; cursor:pointer; }
+.cover-icon-input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.cover-icon-preview { width:110px; height:110px; object-fit:cover; border:1px solid var(--gold); border-radius:50%; }
 .cover-title { margin-top:4px; font-family:"DM Serif Display",serif; font-size:4.1rem; font-weight:400; line-height:.95; }
 .cover-year { color:#e9c98e; font-family:"DM Serif Display",serif; font-size:2.2rem; }
 .cover-caption { max-width:300px; color:rgba(255,250,241,.78); font-size:.92rem; }
 
 .album-index { display:flex; flex:1; flex-direction:column; justify-content:space-between; }
-.index-item { width:100%; min-height:67px; display:grid; grid-template-columns:48px 1fr auto; align-items:center; text-align:left; border:0; border-bottom:1px solid rgba(47,41,64,.09); background:transparent; color:var(--ink); cursor:pointer; }
+.index-item { width:100%; min-height:67px; display:grid; grid-template-columns:48px 48px 1fr auto; align-items:center; text-align:left; border:0; border-bottom:1px solid rgba(47,41,64,.09); background:transparent; color:var(--ink); cursor:pointer; }
 .index-item span { color:var(--rose); font-family:"DM Serif Display",serif; font-size:1.2rem; }
+.index-icon { width:24px; height:24px; justify-self:center; }
 .index-item strong { font-family:"DM Serif Display",serif; font-size:1.05rem; }
 .index-item em { color:#98909f; font-size:.72rem; font-style:normal; }
 .index-item:hover strong { color:var(--plum); }
 
 .year-list { display:flex; flex-direction:column; gap:10px; }
-.year-card { display:grid; grid-template-columns:82px 1fr; grid-template-rows:auto auto; align-items:center; min-height:96px; padding:12px 16px; border:1px solid rgba(111,86,119,.12); border-radius:12px; background:rgba(255,255,255,.45); color:var(--ink); text-align:left; cursor:pointer; }
+.year-card { display:grid; grid-template-columns:82px 1fr 56px; grid-template-rows:auto auto; align-items:center; min-height:96px; padding:12px 16px; border:1px solid rgba(111,86,119,.12); border-radius:12px; background:rgba(255,255,255,.45); color:var(--ink); text-align:left; cursor:pointer; }
 .year-card span { grid-row:1/3; color:var(--plum); font-family:"DM Serif Display",serif; font-size:1.55rem; }
 .year-card strong { font-size:.82rem; }
 .year-card em { margin-top:4px; color:var(--rose); font-size:.68rem; font-style:normal; }
 .year-card:hover { border-color:var(--rose); }
 .current-year { border-color:rgba(201,157,85,.45); background:rgba(201,157,85,.07); }
+.year-card-icon { grid-column:3; grid-row:1/3; width:48px; height:48px; object-fit:cover; justify-self:center; border:2px solid var(--rose); border-radius:50%; }
 
 .page-cover-back { background:#57485f; color:var(--cream); }
 .cover-back-content { align-items:center; justify-content:center; text-align:center; background:linear-gradient(145deg,#57485f,#332c40); }
@@ -242,7 +249,7 @@ body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace
   .slot-role { font-size:.62rem; }
   .cover-emblem { width:150px; height:150px; }
   .cover-title { font-size:2.8rem; }
-  .index-item { min-height:54px; grid-template-columns:38px 1fr auto; }
+  .index-item { min-height:54px; grid-template-columns:38px 38px 1fr auto; }
   .index-item strong { font-size:.88rem; }
   .year-card { min-height:72px; grid-template-columns:68px 1fr; }
   .nav-btn { width:44px; height:44px; }

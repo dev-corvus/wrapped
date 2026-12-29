@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeYear = currentYear;
   const API_PARAM = new URLSearchParams(window.location.search).get("api");
   const API_BASE_URL = API_PARAM || "";
+  const AUTH_MARKER_KEY = "album-authenticated";
 
   const authScreen = document.getElementById("auth-screen");
   const authForm = document.getElementById("auth-form");
@@ -43,6 +44,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const shareLink = document.getElementById("share-link");
   const themeIconMoon = themeToggle.querySelector(".theme-icon-moon");
   const themeIconSun = themeToggle.querySelector(".theme-icon-sun");
+
+  async function switchYear(year) {
+    activeYear = Number(year);
+    coverYear.textContent = activeYear;
+    await setupStickerUploads();
+    await loadCoverIcon(activeYear);
+  }
 
   const translations = {
     "Acesso ao álbum": "Album access",
@@ -167,30 +175,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
   coverYear.textContent = currentYear;
   const currentYearCard = document.querySelector(".year-card.current-year");
+  const coverIconUpload = document.querySelector(".cover-icon-upload");
+  const coverIconInput = document.querySelector(".cover-icon-input");
   currentYearCard.dataset.year = currentYear;
   currentYearCard.querySelector("span").textContent = currentYear;
 
-  const SHARED_ALBUM_URL = "https://wrapped-in-stickers.vercel.app/khorvs-2026";
   recordedBy.value = localStorage.getItem("album-recorded-by") || "";
-  recordedDate.value = localStorage.getItem("album-recorded-date") || "";
-  shareLink.href = SHARED_ALBUM_URL;
-  shareLink.textContent = SHARED_ALBUM_URL;
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  recordedDate.value = localStorage.getItem("album-recorded-date") || todayIso;
+  localStorage.setItem("album-recorded-date", recordedDate.value);
   recordedBy.placeholder = (localStorage.getItem("album-language") || "en") === "en" ? "Enter your name" : "Digite seu nome";
+
+  function slugifyUsername(name) {
+    return name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function getSharedAlbumUrl() {
+    const username = slugifyUsername(recordedBy.value.trim());
+    const year = recordedDate.value.match(/^(\d{4})-/)?.[1];
+    if (!username || !year) return null;
+    return `${window.location.origin}/${username}-${year}`;
+  }
+
+  function updateSharedAlbumUrl() {
+    const sharedAlbumUrl = getSharedAlbumUrl();
+    shareLink.href = sharedAlbumUrl || "#";
+    shareLink.textContent = sharedAlbumUrl || (document.body.dataset.language === "en" ? "Enter your name" : "Digite seu nome");
+  }
 
   recordedBy.addEventListener("input", () => {
     localStorage.setItem("album-recorded-by", recordedBy.value);
+    updateSharedAlbumUrl();
   });
   recordedDate.addEventListener("input", () => {
     localStorage.setItem("album-recorded-date", recordedDate.value);
+    updateSharedAlbumUrl();
   });
+  updateSharedAlbumUrl();
 
   async function copySharedLink() {
+    const sharedAlbumUrl = getSharedAlbumUrl();
+    if (!sharedAlbumUrl) throw new Error("Enter your name and choose a date.");
     if (navigator.clipboard) {
-      await navigator.clipboard.writeText(SHARED_ALBUM_URL);
+      await navigator.clipboard.writeText(sharedAlbumUrl);
       return;
     }
     const temporaryInput = document.createElement("textarea");
-    temporaryInput.value = SHARED_ALBUM_URL;
+    temporaryInput.value = sharedAlbumUrl;
     temporaryInput.setAttribute("readonly", "");
     temporaryInput.style.position = "fixed";
     temporaryInput.style.opacity = "0";
@@ -202,9 +239,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   shareLinkButton.addEventListener("click", async () => {
+    const sharedAlbumUrl = getSharedAlbumUrl();
+    if (!sharedAlbumUrl) {
+      alert(document.body.dataset.language === "en" ? "Enter your name and choose a date." : "Digite seu nome e selecione uma data.");
+      return;
+    }
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Meu Álbum 2026", url: SHARED_ALBUM_URL });
+        const year = sharedAlbumUrl.match(/-(\d{4})$/)?.[1];
+        await navigator.share({ title: `Meu Álbum ${year}`, url: sharedAlbumUrl });
       } catch (error) {
         if (error.name !== "AbortError") alert("Não foi possível compartilhar o link.");
       }
@@ -327,8 +370,21 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".example-year").forEach((card) => card.remove());
       await loadRealYears();
       await setupStickerUploads();
+      await loadCoverIcon(activeYear);
       return true;
     } catch (_) {
+      if (localStorage.getItem(AUTH_MARKER_KEY) === "1") {
+        signedIn = true;
+        authScreen.classList.add("hidden");
+        accountButton.classList.remove("hidden");
+        const isEnglish = document.body.dataset.language === "en";
+        accountButton.textContent = isEnglish ? "Sign out" : "Sair";
+        accountButton.setAttribute("aria-label", isEnglish ? "Sign out" : "Sair");
+        await loadRealYears();
+        await setupStickerUploads();
+        await loadCoverIcon(activeYear);
+        return true;
+      }
       signedIn = false;
       authScreen.classList.add("hidden");
       accountButton.classList.add("hidden");
@@ -370,6 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
         method: "POST",
         body: formData,
       });
+      localStorage.setItem(AUTH_MARKER_KEY, "1");
       await refreshSession();
     } catch (error) {
       authError.textContent = error.message;
@@ -381,6 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
   accountButton.addEventListener("click", async () => {
     try {
       await apiRequest("/api/logout", { method: "POST" });
+      localStorage.removeItem(AUTH_MARKER_KEY);
       window.location.reload();
     } catch (error) {
       authError.textContent = error.message;
@@ -411,6 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       return;
     }
+
     const database = await openStickerDatabase();
     await new Promise((resolve, reject) => {
       const transaction = database.transaction(DB_STORE, "readwrite");
@@ -418,6 +477,78 @@ document.addEventListener("DOMContentLoaded", () => {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });
+  }
+
+  async function saveYearIcon(year, blob) {
+    if (!signedIn) throw new Error("Sign in to upload an album icon.");
+    const formData = new FormData();
+    formData.append("file", blob, blob.name || `${year}-icon`);
+    await apiRequest(`/api/stickers/${encodeURIComponent(`${year}:year-icon`)}`, {
+      method: "PUT",
+      body: formData,
+    });
+  }
+
+  async function getYearIcon(year) {
+    if (!signedIn) return null;
+    try {
+      const response = await apiRequest(`/api/stickers/${encodeURIComponent(`${year}:year-icon`)}`);
+      if (response.status === 204) return null;
+      return await response.blob();
+    } catch (error) {
+      if (error.message.includes("404") || error.message.includes("not found")) return null;
+      throw error;
+    }
+  }
+
+  function showYearIcon(container, blob) {
+    const existing = container.querySelector(".year-card-icon, .year-icon-preview");
+    if (existing) {
+      if (existing.dataset.objectUrl) URL.revokeObjectURL(existing.dataset.objectUrl);
+      existing.remove();
+    }
+    const image = document.createElement("img");
+    image.className = "year-card-icon";
+    image.src = URL.createObjectURL(blob);
+    image.dataset.objectUrl = image.src;
+    image.alt = "";
+    container.appendChild(image);
+  }
+
+  function showCoverIcon(blob) {
+    const existing = coverIconUpload.querySelector(".cover-icon-preview");
+    if (existing) {
+      if (existing.dataset.objectUrl) URL.revokeObjectURL(existing.dataset.objectUrl);
+      existing.remove();
+    }
+    const symbol = coverIconUpload.querySelector("span");
+    if (symbol) symbol.style.display = "none";
+    const image = document.createElement("img");
+    image.className = "cover-icon-preview";
+    image.src = URL.createObjectURL(blob);
+    image.dataset.objectUrl = image.src;
+    image.alt = "";
+    coverIconUpload.appendChild(image);
+  }
+
+  function resetCoverIcon() {
+    const existing = coverIconUpload.querySelector(".cover-icon-preview");
+    if (existing) {
+      if (existing.dataset.objectUrl) URL.revokeObjectURL(existing.dataset.objectUrl);
+      existing.remove();
+    }
+    const symbol = coverIconUpload.querySelector("span");
+    if (symbol) symbol.style.display = "";
+  }
+
+  async function loadCoverIcon(year) {
+    try {
+      const icon = await getYearIcon(year);
+      if (icon) showCoverIcon(icon);
+      else resetCoverIcon();
+    } catch (error) {
+      console.warn("Não foi possível carregar o ícone do álbum:", error);
+    }
   }
 
   async function getSticker(slotId) {
@@ -505,36 +636,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
           }
 
-          function switchYear(year) {
-            activeYear = Number(year);
-            coverYear.textContent = activeYear;
-            setupStickerUploads();
-          }
-
-          function createRealYearCard(year) {
-            const card = document.createElement("button");
-            card.className = "year-card real-year";
-            card.dataset.year = year;
-            const isEnglish = document.body.dataset.language === "en";
-            card.innerHTML = `<span>${year}</span><strong>${isEnglish ? "Completed year" : "Ano preenchido"}</strong><em>${isEnglish ? "View album" : "Ver álbum"}</em>`;
-            card.addEventListener("click", () => switchYear(year));
-            return card;
-          }
-
-          async function loadRealYears() {
-            document.querySelectorAll(".real-year").forEach((card) => card.remove());
-            try {
-              const response = await apiRequest("/api/years");
-              const { years } = await response.json();
-              const yearList = document.querySelector(".year-list");
-              years
-                .filter((year) => year !== currentYear)
-                .sort((a, b) => b - a)
-                .forEach((year) => yearList.insertBefore(createRealYearCard(year), currentYearCard));
-            } catch (error) {
-              console.warn("Não foi possível carregar os anos preenchidos:", error);
-            }
-          }
           input.click();
         };
 
@@ -551,6 +652,7 @@ document.addEventListener("DOMContentLoaded", () => {
             input.value = "";
             return;
           }
+
           await saveSticker(slotId, file);
           await addStickerMedia(slot, file);
           input.value = "";
@@ -572,6 +674,37 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (error) {
         console.warn("Não foi possível restaurar uma figurinha:", error);
       }
+    }
+  }
+
+  function createRealYearCard(year) {
+    const card = document.createElement("button");
+    card.className = "year-card real-year";
+    card.dataset.year = year;
+    const isEnglish = document.body.dataset.language === "en";
+    card.innerHTML = `<span>${year}</span><strong>${isEnglish ? "Completed year" : "Ano preenchido"}</strong><em>${isEnglish ? "View album" : "Ver álbum"}</em>`;
+    card.addEventListener("click", () => switchYear(year));
+    return card;
+  }
+
+  async function loadRealYears() {
+    document.querySelectorAll(".real-year").forEach((card) => card.remove());
+    try {
+      const response = await apiRequest("/api/years");
+      const { years } = await response.json();
+      const yearList = document.querySelector(".year-list");
+      years
+        .filter((year) => year !== currentYear)
+        .sort((a, b) => b - a)
+        .forEach((year) => {
+          const card = createRealYearCard(year);
+          yearList.insertBefore(card, currentYearCard);
+          getYearIcon(year).then((icon) => {
+            if (icon) showYearIcon(card, icon);
+          }).catch((error) => console.warn("Não foi possível carregar o ícone do ano:", error));
+        });
+    } catch (error) {
+      console.warn("Não foi possível carregar os anos preenchidos:", error);
     }
   }
 
@@ -689,6 +822,34 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
     currentYearCard.addEventListener("click", () => switchYear(currentYear));
+    coverIconUpload.addEventListener("click", (event) => {
+      if (!signedIn) {
+        event.preventDefault();
+        authError.textContent = "";
+        authScreen.classList.remove("hidden");
+      }
+    });
+    coverIconInput.addEventListener("change", async () => {
+      const file = coverIconInput.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert(document.body.dataset.language === "en" ? "Choose an image." : "Escolha uma imagem.");
+        coverIconInput.value = "";
+        return;
+      }
+      try {
+        await saveYearIcon(activeYear, file);
+        showCoverIcon(file);
+        const currentCard = activeYear === currentYear ? currentYearCard : null;
+        if (currentCard) showYearIcon(currentCard, file);
+        const completedCard = document.querySelector(`.real-year[data-year="${activeYear}"]`);
+        if (completedCard) showYearIcon(completedCard, file);
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        coverIconInput.value = "";
+      }
+    });
     btnPrev.classList.add("hidden");
   } catch (error) {
     console.error("Não foi possível iniciar o álbum:", error);

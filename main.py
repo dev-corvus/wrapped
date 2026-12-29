@@ -30,7 +30,11 @@ app.add_middleware(
 def database():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is required. Configure it with your Supabase Postgres connection string.")
-    connection = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+    connection = psycopg.connect(
+        DATABASE_URL,
+        row_factory=dict_row,
+        prepare_threshold=None,
+    )
     return connection
 
 

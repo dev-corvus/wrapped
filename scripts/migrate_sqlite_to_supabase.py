@@ -16,7 +16,10 @@ if not DATABASE_URL:
 sqlite = sqlite3.connect(SQLITE_PATH)
 sqlite.row_factory = sqlite3.Row
 
-with sqlite, psycopg.connect(DATABASE_URL) as postgres:
+with sqlite, psycopg.connect(
+    DATABASE_URL,
+    prepare_threshold=None,
+) as postgres:
     users = sqlite.execute(
         "SELECT id, email, password_hash, password_salt, created_at FROM users"
     ).fetchall()

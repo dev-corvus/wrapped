@@ -1,16 +1,19 @@
 import hashlib
+import os
 import secrets
-import sqlite3
 import time
 from pathlib import Path
 
+import psycopg
+from psycopg.errors import UniqueViolation
+from psycopg.rows import dict_row
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE = BASE_DIR / "album.db"
+DATABASE_URL = os.environ.get("DATABASE_URL")
 SESSION_COOKIE = "memory_album_session"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
@@ -25,38 +28,10 @@ app.add_middleware(
 
 
 def database():
-    connection = sqlite3.connect(DATABASE)
-    connection.row_factory = sqlite3.Row
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is required. Configure it with your Supabase Postgres connection string.")
+    connection = psycopg.connect(DATABASE_URL, row_factory=dict_row)
     return connection
-
-
-with database() as connection:
-    connection.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT NOT NULL UNIQUE,
-            password_hash TEXT NOT NULL,
-            password_salt TEXT NOT NULL,
-            created_at INTEGER NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            expires_at INTEGER NOT NULL,
-            FOREIGN KEY(user_id) REFERENCES users(id)
-        );
-        CREATE TABLE IF NOT EXISTS stickers (
-            user_id INTEGER NOT NULL,
-            slot_id TEXT NOT NULL,
-            media_type TEXT NOT NULL,
-            media BLOB NOT NULL,
-            updated_at INTEGER NOT NULL,
-            PRIMARY KEY(user_id, slot_id),
-            FOREIGN KEY(user_id) REFERENCES users(id)
-        );
-        """
-    )
 
 
 def hash_password(password: str, salt: str):
@@ -75,7 +50,7 @@ def current_user(request: Request):
             SELECT users.id, users.email
             FROM sessions
             JOIN users ON users.id = sessions.user_id
-            WHERE sessions.token = ?
+            WHERE sessions.token = %s
             """,
             (token,),
         ).fetchone()
@@ -89,7 +64,7 @@ def create_session(user_id: int):
     expires_at = 0
     with database() as connection:
         connection.execute(
-            "INSERT INTO sessions(token, user_id, expires_at) VALUES (?, ?, ?)",
+            "INSERT INTO sessions(token, user_id, expires_at) VALUES (%s, %s, %s)",
             (token, user_id, expires_at),
         )
     return token
@@ -102,6 +77,7 @@ def session_response(payload: dict, token: str):
         token,
         httponly=True,
         samesite="lax",
+        secure=bool(os.environ.get("VERCEL")),
     )
     return response
 
@@ -119,11 +95,15 @@ async def signup(email: str = Form(...), password: str = Form(...)):
     try:
         with database() as connection:
             cursor = connection.execute(
-                "INSERT INTO users(email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)",
+                """
+                INSERT INTO users(email, password_hash, password_salt, created_at)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id
+                """,
                 (normalized_email, password_hash, salt, int(time.time())),
             )
-            user_id = cursor.lastrowid
-    except sqlite3.IntegrityError:
+            user_id = cursor.fetchone()["id"]
+    except UniqueViolation:
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     return session_response({"email": normalized_email}, create_session(user_id))
 
@@ -133,7 +113,7 @@ async def login(email: str = Form(...), password: str = Form(...)):
     normalized_email = email.strip().lower()
     with database() as connection:
         user = connection.execute(
-            "SELECT id, password_hash, password_salt FROM users WHERE email = ?",
+            "SELECT id, password_hash, password_salt FROM users WHERE email = %s",
             (normalized_email,),
         ).fetchone()
     if not user or hash_password(password, user["password_salt"]) != user["password_hash"]:
@@ -146,9 +126,13 @@ async def logout(request: Request):
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         with database() as connection:
-            connection.execute("DELETE FROM sessions WHERE token = ?", (token,))
+            connection.execute("DELETE FROM sessions WHERE token = %s", (token,))
     response = Response(content='{"ok":true}', media_type="application/json")
-    response.delete_cookie(SESSION_COOKIE)
+    response.delete_cookie(
+        SESSION_COOKIE,
+        secure=bool(os.environ.get("VERCEL")),
+        samesite="lax",
+    )
     return response
 
 
@@ -173,11 +157,11 @@ async def upload_sticker(request: Request, slot_id: str, file: UploadFile = File
         connection.execute(
             """
             INSERT INTO stickers(user_id, slot_id, media_type, media, updated_at)
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s)
             ON CONFLICT(user_id, slot_id) DO UPDATE SET
-                media_type = excluded.media_type,
-                media = excluded.media,
-                updated_at = excluded.updated_at
+                media_type = EXCLUDED.media_type,
+                media = EXCLUDED.media,
+                updated_at = EXCLUDED.updated_at
             """,
             (user["id"], slot_id, file.content_type, contents, int(time.time())),
         )
@@ -189,7 +173,7 @@ async def get_sticker(request: Request, slot_id: str):
     user = current_user(request)
     with database() as connection:
         sticker = connection.execute(
-            "SELECT media_type, media FROM stickers WHERE user_id = ? AND slot_id = ?",
+            "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
             (user["id"], slot_id),
         ).fetchone()
     if not sticker:

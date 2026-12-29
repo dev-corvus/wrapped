@@ -141,7 +141,7 @@ uvicorn main:app --reload
 ```
 
 Abra `http://localhost:8000`, crie uma conta com email e senha de pelo menos 8 caracteres.
-Usuários, sessões e mídias dos adesivos ficam armazenados no arquivo `album.db`.
+Usuários, sessões e mídias dos adesivos ficam armazenados no Supabase Postgres.
 O login permanece ativo permanentemente até que o usuário saia ou os dados do servidor sejam removidos.
 
 ## GitHub Pages
@@ -159,11 +159,19 @@ Exemplo:
 
 ## Vercel
 
-Se você fizer deploy no Vercel, use o frontend estático em `docs/` e passe a URL do backend como query string:
+O projeto pode ser implantado no Vercel com o frontend estático em `docs/` e a API FastAPI em `api/index.py`.
 
-`https://<seu-projeto>.vercel.app/?api=https://meu-backend.herokuapp.com`
+1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor.
+2. Configure `DATABASE_URL` no Vercel usando a connection string PostgreSQL do transaction pooler do Supabase (porta 6543), recomendada para funções serverless.
+3. Faça o deploy do repositório no Vercel. O arquivo `vercel.json` encaminha `/api/*` para a função Python.
+4. Para migrar os dados existentes, execute:
 
-O backend FastAPI não roda diretamente no Vercel sem conversão para funções serverless, portanto a forma mais segura é hospedar o backend em outro serviço e apontar o frontend para ele.
+```powershell
+$env:DATABASE_URL = "postgresql://..."
+python scripts/migrate_sqlite_to_supabase.py
+```
+
+A migração preserva os hashes PBKDF2 atuais, portanto usuários existentes continuam usando a mesma senha.
 
 ## Notas
 

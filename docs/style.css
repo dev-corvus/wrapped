@@ -57,13 +57,13 @@ html[data-theme="dark"] .page-content {
 html[data-theme="dark"] .auth-card input { background:#332d40; border-color:rgba(255,255,255,.14); color:var(--ink); }
 html[data-theme="dark"] .auth-card p,
 html[data-theme="dark"] .slot-role,
-html[data-theme="dark"] .year-note { color:#bcb4c7; }
 html[data-theme="dark"] .sticker-slot,
 html[data-theme="dark"] .year-card { background:rgba(255,255,255,.035); border-color:rgba(241,236,223,.16); }
 
 .auth-screen { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:20px; background:rgba(47,41,64,.76); backdrop-filter:blur(12px); }
 .auth-screen.hidden { display:none; }
-.auth-card { width:min(420px, 100%); display:flex; flex-direction:column; padding:38px; border:1px solid rgba(255,255,255,.35); border-radius:18px; background:var(--cream); box-shadow:0 30px 80px rgba(0,0,0,.35); }
+.auth-card { position:relative; width:min(420px, 100%); display:flex; flex-direction:column; padding:38px; border:1px solid rgba(255,255,255,.35); border-radius:18px; background:var(--cream); box-shadow:0 30px 80px rgba(0,0,0,.35); }
+.auth-close { position:absolute; top:12px; right:12px; width:32px; height:32px; border:0; border-radius:50%; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; }
 .auth-kicker { color:var(--rose); font-size:.68rem; font-weight:700; letter-spacing:.24em; }
 .auth-card h2 { margin:8px 0 6px; font-family:"DM Serif Display",serif; font-size:2.1rem; font-weight:400; }
 .auth-card p { margin-bottom:22px; color:#7d7587; font-size:.86rem; }
@@ -161,6 +161,7 @@ html[data-theme="dark"] .year-card { background:rgba(255,255,255,.035); border-c
 body[data-language="en"] .sticker-slot::after { content:"Add photo or video"; }
 body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace media"; }
 .page-footer { display:flex; justify-content:space-between; margin-top:14px; padding-top:9px; border-top:1px solid rgba(47,41,64,.08); color:#9b94a1; font-size:.75rem; }
+.year-index-content .page-footer { margin-top:auto; }
 
 .page-cover { background:#4a4058; color:#fffaf1; }
 .cover-content { align-items:center; justify-content:center; gap:18px; text-align:center; background:
@@ -188,7 +189,6 @@ body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace
 .year-card em { margin-top:4px; color:var(--rose); font-size:.68rem; font-style:normal; }
 .year-card:hover { border-color:var(--rose); }
 .current-year { border-color:rgba(201,157,85,.45); background:rgba(201,157,85,.07); }
-.year-note { margin-top:12px; color:#98909f; font-size:.72rem; }
 
 .page-cover-back { background:#57485f; color:var(--cream); }
 .cover-back-content { align-items:center; justify-content:center; text-align:center; background:linear-gradient(145deg,#57485f,#332c40); }
@@ -198,6 +198,18 @@ body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace
 .back-signature { display:flex; flex-direction:column; gap:10px; font-size:.72rem; }
 .back-signature strong { font-family:"DM Serif Display",serif; font-size:1.1rem; }
 .back-signature small { margin-top:4px; letter-spacing:.12em; }
+.back-signature label { margin-top:4px; color:rgba(255,250,241,.68); font-size:.65rem; letter-spacing:.12em; text-transform:uppercase; }
+.signature-input { width:220px; padding:7px 10px; border:0; border-bottom:1px solid rgba(255,250,241,.55); background:transparent; color:#fffaf1; font:inherit; text-align:center; outline:none; }
+.signature-input:focus { border-color:#e9c98e; }
+.signature-input::placeholder { color:rgba(255,250,241,.45); }
+.signature-input[type="date"] { color-scheme:dark; }
+.share-panel { width:min(390px,100%); margin-top:24px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:.68rem; }
+.share-panel > span { letter-spacing:.12em; text-transform:uppercase; }
+.share-panel a { color:#e9c98e; font-size:.72rem; overflow-wrap:anywhere; }
+.share-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+.share-actions button { padding:7px 10px; border:1px solid rgba(255,250,241,.35); border-radius:18px; background:rgba(255,250,241,.08); color:#fffaf1; font:inherit; cursor:pointer; }
+.share-actions button:hover { background:rgba(255,250,241,.18); }
+#print-container { display:none; }
 
 @media (max-width:1200px) {
   .album-viewport { width:900px; height:650px; }
@@ -236,4 +248,24 @@ body[data-language="en"] .sticker-slot.slot-preenchido::after { content:"Replace
   .nav-btn { width:44px; height:44px; }
   .nav-btn-left { left:8px; } .nav-btn-right { right:8px; }
   .sound-btn { top:8px; right:8px; width:40px; height:40px; }
+}
+
+@media print {
+  @page { size:A4 portrait; margin:0; }
+  body { overflow:visible !important; background:#fff !important; }
+  body > :not(#print-container) { display:none !important; }
+  #print-container { display:block !important; }
+  #print-container .print-page {
+    position:static !important;
+    display:block !important;
+    width:210mm !important;
+    height:297mm !important;
+    transform:none !important;
+    break-after:page;
+    page-break-after:always;
+  }
+  #print-container .print-page:last-child { break-after:auto; page-break-after:auto; }
+  #print-container .page-content { width:100% !important; height:100% !important; }
+  #print-container .signature-input { color:#fffaf1 !important; -webkit-text-fill-color:#fffaf1 !important; }
+  #print-container .share-panel { display:none !important; }
 }

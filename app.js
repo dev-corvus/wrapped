@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const DB_STORE = "stickers";
   let signedIn = false;
   let signupMode = false;
+  const currentYear = new Date().getFullYear();
+  let activeYear = currentYear;
   const API_PARAM = new URLSearchParams(window.location.search).get("api");
   const API_BASE_URL = API_PARAM || "";
 
@@ -28,9 +30,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const authSubmit = document.getElementById("auth-submit");
   const authSwitch = document.getElementById("auth-switch");
   const authError = document.getElementById("auth-error");
+  const authClose = document.getElementById("auth-close");
+  const coverYear = document.querySelector(".cover-year");
   const accountButton = document.getElementById("account-button");
   const themeToggle = document.getElementById("theme-toggle");
   const languageToggle = document.getElementById("language-toggle");
+  const recordedBy = document.getElementById("recorded-by");
+  const recordedDate = document.getElementById("recorded-date");
+  const shareLinkButton = document.getElementById("share-link-button");
+  const copyLinkButton = document.getElementById("copy-link-button");
+  const sharePdfButton = document.getElementById("share-pdf-button");
+  const shareLink = document.getElementById("share-link");
   const themeIconMoon = themeToggle.querySelector(".theme-icon-moon");
   const themeIconSun = themeToggle.querySelector(".theme-icon-sun");
 
@@ -79,7 +89,6 @@ document.addEventListener("DOMContentLoaded", () => {
     "Este álbum está em andamento": "This album is in progress",
     "Ver álbum": "View album",
     "Edição atual": "Current edition",
-    "Troque os exemplos pelos anos que já completou.": "Replace these examples with the years you completed.",
     "Arquivos pessoais": "Personal archives",
     "Quem marcou": "Someone who mattered",
     "Escreva uma pequena lembrança": "Write down a small memory",
@@ -145,9 +154,96 @@ document.addEventListener("DOMContentLoaded", () => {
     "Até o próximo ano": "Until next year",
     "As melhores lembranças ficam melhores quando são compartilhadas e guardadas.": "The best memories become even better when they are shared and preserved.",
     "Registrado por": "Recorded by",
+    "Nome": "Name",
+    "Data": "Date",
+    "Digite seu nome": "Enter your name",
+    "Compartilhe este álbum": "Share this album",
+    "Compartilhar link": "Share link",
+    "Copiar link": "Copy link",
+    "Compartilhar como PDF": "Share as PDF",
     "DATA · ____ / ____ / ______": "DATE · ____ / ____ / ______",
     "Álbum de exemplo": "Example album"
   };
+
+  coverYear.textContent = currentYear;
+  const currentYearCard = document.querySelector(".year-card.current-year");
+  currentYearCard.dataset.year = currentYear;
+  currentYearCard.querySelector("span").textContent = currentYear;
+
+  const SHARED_ALBUM_URL = "https://wrapped-in-stickers.vercel.app/khorvs-2026";
+  recordedBy.value = localStorage.getItem("album-recorded-by") || "";
+  recordedDate.value = localStorage.getItem("album-recorded-date") || "";
+  shareLink.href = SHARED_ALBUM_URL;
+  shareLink.textContent = SHARED_ALBUM_URL;
+  recordedBy.placeholder = (localStorage.getItem("album-language") || "en") === "en" ? "Enter your name" : "Digite seu nome";
+
+  recordedBy.addEventListener("input", () => {
+    localStorage.setItem("album-recorded-by", recordedBy.value);
+  });
+  recordedDate.addEventListener("input", () => {
+    localStorage.setItem("album-recorded-date", recordedDate.value);
+  });
+
+  async function copySharedLink() {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(SHARED_ALBUM_URL);
+      return;
+    }
+    const temporaryInput = document.createElement("textarea");
+    temporaryInput.value = SHARED_ALBUM_URL;
+    temporaryInput.setAttribute("readonly", "");
+    temporaryInput.style.position = "fixed";
+    temporaryInput.style.opacity = "0";
+    document.body.appendChild(temporaryInput);
+    temporaryInput.select();
+    const copied = document.execCommand("copy");
+    temporaryInput.remove();
+    if (!copied) throw new Error("Unable to copy the link.");
+  }
+
+  shareLinkButton.addEventListener("click", async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Meu Álbum 2026", url: SHARED_ALBUM_URL });
+      } catch (error) {
+        if (error.name !== "AbortError") alert("Não foi possível compartilhar o link.");
+      }
+    } else {
+      try {
+        await copySharedLink();
+      } catch (_) {
+        alert("Não foi possível copiar o link.");
+      }
+    }
+  });
+  copyLinkButton.addEventListener("click", async () => {
+    try {
+      await copySharedLink();
+    } catch (_) {
+      alert("Não foi possível copiar o link.");
+    }
+  });
+
+  function preparePrintAlbum() {
+    const existing = document.getElementById("print-container");
+    if (existing) existing.remove();
+    const printContainer = document.createElement("div");
+    printContainer.id = "print-container";
+    document.querySelectorAll(".page").forEach((page) => {
+      const clone = page.cloneNode(true);
+      clone.classList.add("print-page");
+      const originalInputs = page.querySelectorAll("input");
+      clone.querySelectorAll("input").forEach((input, index) => {
+        input.value = originalInputs[index]?.value || "";
+      });
+      printContainer.appendChild(clone);
+    });
+    document.body.appendChild(printContainer);
+  }
+  sharePdfButton.addEventListener("click", () => {
+    preparePrintAlbum();
+    window.print();
+  });
 
   const staticTextNodes = [];
   const staticOriginalText = [];
@@ -164,6 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function applyLanguage(language) {
     document.documentElement.lang = language === "pt" ? "pt-BR" : "en";
     document.body.dataset.language = language;
+    recordedBy.placeholder = language === "en" ? "Enter your name" : "Digite seu nome";
     staticTextNodes.forEach((node, index) => {
       const original = staticOriginalText[index].trim();
       node.textContent = language === "en" ? (translations[original] || original) : staticOriginalText[index];
@@ -175,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btn-prev").setAttribute("aria-label", language === "en" ? "Previous page" : "Página anterior");
     document.getElementById("btn-next").setAttribute("aria-label", language === "en" ? "Next page" : "Próxima página");
     authScreen.setAttribute("aria-label", language === "en" ? "Album access" : "Acesso ao álbum");
+    authClose.setAttribute("aria-label", language === "en" ? "Close" : "Fechar");
     document.querySelectorAll(".sticker-slot").forEach((slot) => {
       slot.setAttribute("aria-label", language === "en" ? "Add photo or video to this memory" : "Adicionar foto ou vídeo a esta lembrança");
     });
@@ -226,12 +324,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const isEnglish = document.body.dataset.language === "en";
       accountButton.textContent = isEnglish ? "Sign out" : "Sair";
       accountButton.setAttribute("aria-label", isEnglish ? `Sign out of ${user.email}` : `Sair de ${user.email}`);
+      document.querySelectorAll(".example-year").forEach((card) => card.remove());
+      await loadRealYears();
       await setupStickerUploads();
       return true;
     } catch (_) {
       signedIn = false;
-      authScreen.classList.remove("hidden");
+      authScreen.classList.add("hidden");
       accountButton.classList.add("hidden");
+      await setupStickerUploads();
       return false;
     }
   }
@@ -251,6 +352,11 @@ document.addEventListener("DOMContentLoaded", () => {
     authSwitch.textContent = signupMode
       ? (isEnglish ? "I already have an account" : "Já tenho uma conta")
       : (isEnglish ? "Create account" : "Criar uma conta");
+    authError.textContent = "";
+  });
+
+  authClose.addEventListener("click", () => {
+    authScreen.classList.add("hidden");
     authError.textContent = "";
   });
 
@@ -299,7 +405,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (signedIn) {
       const formData = new FormData();
       formData.append("file", blob, blob.name || `${slotId}.media`);
-      await apiRequest(`/api/stickers/${encodeURIComponent(slotId)}`, {
+      await apiRequest(`/api/stickers/${encodeURIComponent(`${activeYear}:${slotId}`)}`, {
         method: "PUT",
         body: formData,
       });
@@ -308,7 +414,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const database = await openStickerDatabase();
     await new Promise((resolve, reject) => {
       const transaction = database.transaction(DB_STORE, "readwrite");
-      transaction.objectStore(DB_STORE).put(blob, slotId);
+      transaction.objectStore(DB_STORE).put(blob, `${activeYear}:${slotId}`);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });
@@ -317,7 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function getSticker(slotId) {
     if (signedIn) {
       try {
-        const response = await apiRequest(`/api/stickers/${encodeURIComponent(slotId)}`);
+        const response = await apiRequest(`/api/stickers/${encodeURIComponent(`${activeYear}:${slotId}`)}`);
         if (response.status === 204) return null;
         return await response.blob();
       } catch (error) {
@@ -328,8 +434,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const database = await openStickerDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction(DB_STORE, "readonly");
-      const request = transaction.objectStore(DB_STORE).get(slotId);
-      request.onsuccess = () => resolve(request.result || null);
+      const store = transaction.objectStore(DB_STORE);
+      const request = store.get(`${activeYear}:${slotId}`);
+      request.onsuccess = () => {
+        if (request.result || activeYear !== 2026) {
+          resolve(request.result || null);
+          return;
+        }
+        const legacyRequest = store.get(slotId);
+        legacyRequest.onsuccess = () => resolve(legacyRequest.result || null);
+        legacyRequest.onerror = () => reject(legacyRequest.error);
+      };
       request.onerror = () => reject(request.error);
     });
   }
@@ -362,50 +477,98 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function setupStickerUploads() {
-    if (document.querySelector(".sticker-slot[data-slot-id]")) return;
     const slots = document.querySelectorAll(".sticker-slot");
 
     for (const [index, slot] of Array.from(slots).entries()) {
-      const slotId = `sticker-${index + 1}`;
+      const slotId = slot.dataset.slotId || `sticker-${index + 1}`;
       slot.dataset.slotId = slotId;
-      slot.setAttribute("role", "button");
-      slot.setAttribute("tabindex", "0");
-      slot.setAttribute("aria-label", "Adicionar foto ou vídeo a esta lembrança");
+      let input = slot.querySelector(".sticker-upload");
 
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*,video/*";
-      input.className = "sticker-upload";
-      input.setAttribute("aria-hidden", "true");
-      slot.appendChild(input);
+      if (!input) {
+        slot.setAttribute("role", "button");
+        slot.setAttribute("tabindex", "0");
+        slot.setAttribute("aria-label", "Adicionar foto ou vídeo a esta lembrança");
 
-      const openPicker = (event) => {
-        event.stopPropagation();
-        if (event.target?.tagName === "VIDEO") return;
-        input.click();
-      };
+        input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*,video/*";
+        input.className = "sticker-upload";
+        input.setAttribute("aria-hidden", "true");
+        slot.appendChild(input);
 
-      slot.addEventListener("click", openPicker);
-      slot.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") openPicker(event);
-      });
+        const openPicker = (event) => {
+          event.stopPropagation();
+          if (event.target?.tagName === "VIDEO") return;
+          if (!signedIn) {
+            authError.textContent = "";
+            authScreen.classList.remove("hidden");
+            return;
+          }
 
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0];
-        if (!file) return;
-        if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
-          alert(document.body.dataset.language === "en" ? "Choose an image or a video." : "Escolha uma imagem ou um vídeo.");
+          function switchYear(year) {
+            activeYear = Number(year);
+            coverYear.textContent = activeYear;
+            setupStickerUploads();
+          }
+
+          function createRealYearCard(year) {
+            const card = document.createElement("button");
+            card.className = "year-card real-year";
+            card.dataset.year = year;
+            const isEnglish = document.body.dataset.language === "en";
+            card.innerHTML = `<span>${year}</span><strong>${isEnglish ? "Completed year" : "Ano preenchido"}</strong><em>${isEnglish ? "View album" : "Ver álbum"}</em>`;
+            card.addEventListener("click", () => switchYear(year));
+            return card;
+          }
+
+          async function loadRealYears() {
+            document.querySelectorAll(".real-year").forEach((card) => card.remove());
+            try {
+              const response = await apiRequest("/api/years");
+              const { years } = await response.json();
+              const yearList = document.querySelector(".year-list");
+              years
+                .filter((year) => year !== currentYear)
+                .sort((a, b) => b - a)
+                .forEach((year) => yearList.insertBefore(createRealYearCard(year), currentYearCard));
+            } catch (error) {
+              console.warn("Não foi possível carregar os anos preenchidos:", error);
+            }
+          }
+          input.click();
+        };
+
+        slot.addEventListener("click", openPicker);
+        slot.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") openPicker(event);
+        });
+
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+            alert(document.body.dataset.language === "en" ? "Choose an image or a video." : "Escolha uma imagem ou um vídeo.");
+            input.value = "";
+            return;
+          }
+          await saveSticker(slotId, file);
+          await addStickerMedia(slot, file);
           input.value = "";
-          return;
-        }
-        await saveSticker(slotId, file);
-        await addStickerMedia(slot, file);
-        input.value = "";
-      });
+        });
+      }
 
       try {
         const savedSticker = await getSticker(slotId);
-        if (savedSticker) await addStickerMedia(slot, savedSticker);
+        if (savedSticker) {
+          await addStickerMedia(slot, savedSticker);
+        } else {
+          const existing = slot.querySelector(".sticker-media");
+          if (existing) {
+            if (existing.dataset.objectUrl) URL.revokeObjectURL(existing.dataset.objectUrl);
+            existing.remove();
+          }
+          slot.classList.remove("slot-preenchido");
+        }
       } catch (error) {
         console.warn("Não foi possível restaurar uma figurinha:", error);
       }
@@ -525,6 +688,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
+    currentYearCard.addEventListener("click", () => switchYear(currentYear));
     btnPrev.classList.add("hidden");
   } catch (error) {
     console.error("Não foi possível iniciar o álbum:", error);

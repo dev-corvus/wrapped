@@ -146,6 +146,26 @@ async def me(request: Request):
     return {"email": user["email"]}
 
 
+@app.get("/api/years")
+async def get_years(request: Request):
+    user = current_user(request)
+    with database() as connection:
+        rows = connection.execute(
+            "SELECT slot_id FROM stickers WHERE user_id = %s",
+            (user["id"],),
+        ).fetchall()
+    years = set()
+    for row in rows:
+        slot_id = row["slot_id"]
+        if ":" in slot_id:
+            year = slot_id.split(":", 1)[0]
+            if year.isdigit():
+                years.add(int(year))
+        elif slot_id.startswith("sticker-"):
+            years.add(2026)
+    return {"years": sorted(years)}
+
+
 @app.put("/api/stickers/{slot_id}")
 async def upload_sticker(request: Request, slot_id: str, file: UploadFile = File(...)):
     user = current_user(request)
@@ -180,6 +200,11 @@ async def get_sticker(request: Request, slot_id: str):
             "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
             (user["id"], slot_id),
         ).fetchone()
+        if not sticker and slot_id.startswith("2026:sticker-"):
+            sticker = connection.execute(
+                "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
+                (user["id"], slot_id.split(":", 1)[1]),
+            ).fetchone()
     if not sticker:
         return Response(status_code=204)
     return Response(content=sticker["media"], media_type=sticker["media_type"])

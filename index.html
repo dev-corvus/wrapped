@@ -11,8 +11,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="auth-screen" class="auth-screen" aria-modal="true" role="dialog" aria-label="Acesso ao álbum">
+    <div id="auth-screen" class="auth-screen hidden" aria-modal="true" role="dialog" aria-label="Acesso ao álbum">
         <form id="auth-form" class="auth-card">
+            <button id="auth-close" class="auth-close" type="button" aria-label="Fechar">×</button>
             <span class="auth-kicker">ÁLBUM PESSOAL</span>
             <h2 id="auth-title">Entrar no álbum</h2>
             <p id="auth-description">Acesse suas lembranças em qualquer dispositivo.</p>
@@ -83,12 +84,11 @@
                         <h2 class="page-title">Anos preenchidos</h2>
                     </header>
                     <div class="year-list">
-                        <button class="year-card" data-year="2025"><span>2025</span><strong>Um ano de novas histórias</strong><em>Ver álbum</em></button>
-                        <button class="year-card" data-year="2024"><span>2024</span><strong>Momentos para guardar</strong><em>Ver álbum</em></button>
-                        <button class="year-card" data-year="2023"><span>2023</span><strong>Capítulo memorável</strong><em>Ver álbum</em></button>
+                        <button class="year-card example-year" data-year="2025"><span>2025</span><strong>Um ano de novas histórias</strong><em>Ver álbum</em></button>
+                        <button class="year-card example-year" data-year="2024"><span>2024</span><strong>Momentos para guardar</strong><em>Ver álbum</em></button>
+                        <button class="year-card example-year" data-year="2023"><span>2023</span><strong>Capítulo memorável</strong><em>Ver álbum</em></button>
                         <button class="year-card current-year" data-year="2026"><span>2026</span><strong>Este álbum está em andamento</strong><em>Edição atual</em></button>
                     </div>
-                    <p class="year-note">Troque os exemplos pelos anos que já completou.</p>
                     <footer class="page-footer">Arquivos pessoais</footer>
                 </div>
             </section>
@@ -184,8 +184,19 @@
                     <p class="summary-text">As melhores lembranças ficam melhores quando são compartilhadas e guardadas.</p>
                     <div class="back-signature">
                         <span>Registrado por</span>
-                        <strong>____________________</strong>
-                        <small>DATA · ____ / ____ / ______</small>
+                        <label for="recorded-by">Nome</label>
+                        <input id="recorded-by" class="signature-input" type="text" maxlength="80" autocomplete="name" placeholder="Digite seu nome">
+                        <label for="recorded-date">Data</label>
+                        <input id="recorded-date" class="signature-input" type="date">
+                    </div>
+                    <div class="share-panel">
+                        <span>Compartilhe este álbum</span>
+                        <a id="share-link" href="https://wrapped-in-stickers.vercel.app/khorvs-2026" target="_blank" rel="noopener">https://wrapped-in-stickers.vercel.app/khorvs-2026</a>
+                        <div class="share-actions">
+                            <button id="share-link-button" type="button">Compartilhar link</button>
+                            <button id="copy-link-button" type="button">Copiar link</button>
+                            <button id="share-pdf-button" type="button">Compartilhar como PDF</button>
+                        </div>
                     </div>
                 </div>
             </section>

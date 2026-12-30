@@ -477,8 +477,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (authSubmit.disabled) return;
     authError.textContent = "";
     authSubmit.disabled = true;
+    authSubmit.classList.add("loading");
+    authSubmit.setAttribute("aria-busy", "true");
+    authSubmit.setAttribute("aria-label", signupMode
+      ? (document.body.dataset.language === "en" ? "Creating account..." : "Criando conta...")
+      : (document.body.dataset.language === "en" ? "Signing in..." : "Entrando..."));
     const formData = new FormData(authForm);
     try {
       await apiRequest(signupMode ? "/api/signup" : "/api/login", {
@@ -491,6 +497,9 @@ document.addEventListener("DOMContentLoaded", () => {
       authError.textContent = error.message;
     } finally {
       authSubmit.disabled = false;
+      authSubmit.classList.remove("loading");
+      authSubmit.removeAttribute("aria-busy");
+      authSubmit.removeAttribute("aria-label");
     }
   });
 
@@ -546,6 +555,27 @@ document.addEventListener("DOMContentLoaded", () => {
       method: "PUT",
       body: formData,
     });
+  }
+
+  function setUploadLoading(container, loading, label) {
+    let overlay = container.querySelector(".upload-loading");
+    if (loading && !overlay) {
+      overlay = document.createElement("div");
+      overlay.className = "upload-loading";
+      overlay.setAttribute("role", "status");
+      overlay.setAttribute("aria-live", "polite");
+      const spinner = document.createElement("span");
+      spinner.className = "upload-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.className = "upload-loading-text";
+      text.textContent = label;
+      overlay.append(spinner, text);
+      container.appendChild(overlay);
+    }
+    container.classList.toggle("uploading", loading);
+    container.setAttribute("aria-busy", loading ? "true" : "false");
+    if (!loading && overlay) overlay.remove();
   }
 
   async function getYearIcon(year) {
@@ -732,9 +762,19 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
           }
 
-          await saveSticker(slotId, file);
-          await addStickerMedia(slot, file);
-          input.value = "";
+          const loadingLabel = document.body.dataset.language === "en" ? "Uploading..." : "Enviando...";
+          input.disabled = true;
+          setUploadLoading(slot, true, loadingLabel);
+          try {
+            await saveSticker(slotId, file);
+            await addStickerMedia(slot, file);
+          } catch (error) {
+            alert(error.message);
+          } finally {
+            setUploadLoading(slot, false);
+            input.disabled = sharedMode;
+            input.value = "";
+          }
         });
       }
 
@@ -924,6 +964,9 @@ document.addEventListener("DOMContentLoaded", () => {
         coverIconInput.value = "";
         return;
       }
+      const loadingLabel = document.body.dataset.language === "en" ? "Uploading..." : "Enviando...";
+      coverIconInput.disabled = true;
+      setUploadLoading(coverIconUpload, true, loadingLabel);
       try {
         await saveYearIcon(activeYear, file);
         showCoverIcon(file);
@@ -934,6 +977,8 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (error) {
         alert(error.message);
       } finally {
+        setUploadLoading(coverIconUpload, false);
+        coverIconInput.disabled = false;
         coverIconInput.value = "";
       }
     });

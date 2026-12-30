@@ -28,8 +28,8 @@
     </div>
     <div class="preferences" aria-label="Display preferences">
         <button id="theme-toggle" class="preference-button" type="button" aria-label="Switch to dark mode" title="Dark mode">
-            <svg class="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12.3,2A9.7,9.7,0,0,0,12.3,21.4A10.2,10.2,0,0,0,21.8,16A8.4,8.4,0,0,1,12.3,2Z"/></svg>
-            <svg class="theme-icon-sun hidden" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12,7A5,5,0,1,1,7,12A5,5,0,0,1,12,7M12,1L14.3,5.1L19,3.4L17.3,8.1L21.4,10.4L17.3,12.7L19,17.4L14.3,15.7L12,19.8L9.7,15.7L5,17.4L6.7,12.7L2.6,10.4L6.7,8.1L5,3.4L9.7,5.1Z"/></svg>
+            <span class="theme-icon-moon" aria-hidden="true"></span>
+            <span class="theme-icon-sun hidden" aria-hidden="true"></span>
         </button>
         <button id="language-toggle" class="preference-button language-toggle" type="button" aria-label="Switch to Portuguese" title="Português">PT-BR</button>
     </div>
@@ -66,12 +66,12 @@
                         <h2 class="page-title">Índice do álbum</h2>
                     </header>
                     <nav class="album-index" aria-label="Índice">
-                        <button class="index-item" data-page="2"><span>01</span><img class="index-icon" src="assets/images/icons/family-home.svg" alt="" aria-hidden="true"><strong>Família & Lar</strong><em>Pág. 2</em></button>
-                        <button class="index-item" data-page="3"><span>02</span><img class="index-icon" src="assets/images/icons/friendships.svg" alt="" aria-hidden="true"><strong>Amizades</strong><em>Pág. 3</em></button>
-                        <button class="index-item" data-page="4"><span>03</span><img class="index-icon" src="assets/images/icons/trips-outgoings.svg" alt="" aria-hidden="true"><strong>Viagens & Passeios</strong><em>Pág. 4</em></button>
-                        <button class="index-item" data-page="5"><span>04</span><img class="index-icon" src="assets/images/icons/achievements.svg" alt="" aria-hidden="true"><strong>Conquistas</strong><em>Pág. 5</em></button>
-                        <button class="index-item" data-page="6"><span>05</span><img class="index-icon" src="assets/images/icons/discoveries.svg" alt="" aria-hidden="true"><strong>Descobertas</strong><em>Pág. 6</em></button>
-                        <button class="index-item" data-page="7"><span>06</span><img class="index-icon" src="assets/images/icons/special-moments.svg" alt="" aria-hidden="true"><strong>Momentos Especiais</strong><em>Pág. 7</em></button>
+                        <button class="index-item" data-page="2"><span>01</span><span class="index-icon" style="--icon-url:url('assets/images/icons/family-home.svg')" aria-hidden="true"></span><strong>Família & Lar</strong><em>Pág. 2</em></button>
+                        <button class="index-item" data-page="3"><span>02</span><span class="index-icon" style="--icon-url:url('assets/images/icons/friendships.svg')" aria-hidden="true"></span><strong>Amizades</strong><em>Pág. 3</em></button>
+                        <button class="index-item" data-page="4"><span>03</span><span class="index-icon" style="--icon-url:url('assets/images/icons/trips-outgoings.svg')" aria-hidden="true"></span><strong>Viagens & Passeios</strong><em>Pág. 4</em></button>
+                        <button class="index-item" data-page="5"><span>04</span><span class="index-icon" style="--icon-url:url('assets/images/icons/achievements.svg')" aria-hidden="true"></span><strong>Conquistas</strong><em>Pág. 5</em></button>
+                        <button class="index-item" data-page="6"><span>05</span><span class="index-icon" style="--icon-url:url('assets/images/icons/discoveries.svg')" aria-hidden="true"></span><strong>Descobertas</strong><em>Pág. 6</em></button>
+                        <button class="index-item" data-page="7"><span>06</span><span class="index-icon" style="--icon-url:url('assets/images/icons/special-moments.svg')" aria-hidden="true"></span><strong>Momentos Especiais</strong><em>Pág. 7</em></button>
                     </nav>
                     <footer class="page-footer">Índice</footer>
                 </div>

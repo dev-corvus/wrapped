@@ -2,6 +2,7 @@ import hashlib
 import os
 import secrets
 import time
+from datetime import date
 from pathlib import Path
 
 import psycopg
@@ -87,6 +88,14 @@ def create_share_link(user_id: int, year: int):
     return token
 
 
+def validate_slug(slug: str):
+    if not slug or len(slug) > 120 or not all(
+        character.islower() or character.isdigit() or character == "-"
+        for character in slug
+    ):
+        raise HTTPException(status_code=400, detail="Invalid album link.")
+
+
 def session_response(payload: dict, token: str):
     response = Response(content='{"ok":true}', media_type="application/json")
     response.set_cookie(
@@ -160,23 +169,122 @@ async def me(request: Request):
 
 
 @app.post("/api/share")
-async def create_share(request: Request, year: int = Form(...)):
+async def create_share(
+    request: Request,
+    year: int = Form(...),
+    slug: str = Form(...),
+    recorded_by: str = Form(""),
+    recorded_date: str = Form(""),
+):
     user = current_user(request)
     if year < 1900 or year > 9999:
         raise HTTPException(status_code=400, detail="Invalid year.")
-    return {"token": create_share_link(user["id"], year)}
+    validate_slug(slug)
+    expected_slug = f"{slug.rsplit('-', 1)[0]}-{year}"
+    if slug != expected_slug:
+        raise HTTPException(status_code=400, detail="Album link does not match the selected year.")
+    if recorded_date:
+        try:
+            date.fromisoformat(recorded_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid recorded date.")
+    now = int(time.time())
+    with database() as connection:
+        connection.execute(
+            """
+            INSERT INTO album_metadata(user_id, year, recorded_by, recorded_date, updated_at)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT(user_id, year) DO UPDATE SET
+                recorded_by = EXCLUDED.recorded_by,
+                recorded_date = EXCLUDED.recorded_date,
+                updated_at = EXCLUDED.updated_at
+            """,
+            (user["id"], year, recorded_by.strip()[:80], recorded_date or None, now),
+        )
+        cursor = connection.execute(
+            """
+            INSERT INTO album_publications(slug, user_id, year, created_at)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT(slug) DO UPDATE SET
+                user_id = EXCLUDED.user_id,
+                year = EXCLUDED.year
+            WHERE album_publications.user_id = EXCLUDED.user_id
+            """,
+            (slug, user["id"], year, now),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=409, detail="This album link belongs to another account.")
+    return {"token": create_share_link(user["id"], year), "slug": slug}
 
 
 @app.get("/api/share/{token}")
 async def get_share(token: str):
     with database() as connection:
         share = connection.execute(
-            "SELECT year FROM share_links WHERE token = %s",
+            """
+            SELECT share_links.year, album_metadata.recorded_by, album_metadata.recorded_date
+            FROM share_links
+            LEFT JOIN album_metadata
+              ON album_metadata.user_id = share_links.user_id
+             AND album_metadata.year = share_links.year
+            WHERE share_links.token = %s
+            """,
             (token,),
         ).fetchone()
     if not share:
         raise HTTPException(status_code=404, detail="Shared album not found.")
-    return {"year": share["year"]}
+    return {
+        "year": share["year"],
+        "recorded_by": share["recorded_by"] or "",
+        "recorded_date": share["recorded_date"].isoformat() if share["recorded_date"] else "",
+    }
+
+
+@app.get("/api/public/{slug}")
+async def get_public_album(slug: str):
+    validate_slug(slug)
+    with database() as connection:
+        album = connection.execute(
+            """
+            SELECT album_publications.year, album_metadata.recorded_by,
+                   album_metadata.recorded_date
+            FROM album_publications
+            LEFT JOIN album_metadata
+              ON album_metadata.user_id = album_publications.user_id
+             AND album_metadata.year = album_publications.year
+            WHERE album_publications.slug = %s
+            """,
+            (slug,),
+        ).fetchone()
+    if not album:
+        raise HTTPException(status_code=404, detail="Published album not found.")
+    return {
+        "year": album["year"],
+        "recorded_by": album["recorded_by"] or "",
+        "recorded_date": album["recorded_date"].isoformat() if album["recorded_date"] else "",
+    }
+
+
+@app.get("/api/public/{slug}/{slot_id}")
+async def get_public_sticker(slug: str, slot_id: str):
+    validate_slug(slug)
+    with database() as connection:
+        album = connection.execute(
+            "SELECT user_id, year FROM album_publications WHERE slug = %s",
+            (slug,),
+        ).fetchone()
+        if not album:
+            raise HTTPException(status_code=404, detail="Published album not found.")
+        year = album["year"]
+        if slot_id != f"{year}:year-icon" and not slot_id.startswith(f"{year}:"):
+            raise HTTPException(status_code=404, detail="Sticker not found.")
+        sticker = connection.execute(
+            "SELECT media_type, media FROM stickers WHERE user_id = %s AND slot_id = %s",
+            (album["user_id"], slot_id),
+        ).fetchone()
+    if not sticker:
+        return Response(status_code=204)
+    return Response(content=sticker["media"], media_type=sticker["media_type"])
 
 
 @app.get("/api/shared/{token}/{slot_id}")
@@ -223,6 +331,50 @@ async def get_years(request: Request):
         elif slot_id.startswith("sticker-"):
             years.add(2026)
     return {"years": sorted(years)}
+
+
+@app.get("/api/albums/{year}")
+async def get_album_metadata(request: Request, year: int):
+    user = current_user(request)
+    with database() as connection:
+        metadata = connection.execute(
+            "SELECT recorded_by, recorded_date FROM album_metadata WHERE user_id = %s AND year = %s",
+            (user["id"], year),
+        ).fetchone()
+    return {
+        "recorded_by": metadata["recorded_by"] if metadata else "",
+        "recorded_date": metadata["recorded_date"].isoformat() if metadata and metadata["recorded_date"] else "",
+    }
+
+
+@app.put("/api/albums/{year}")
+async def update_album_metadata(
+    request: Request,
+    year: int,
+    recorded_by: str = Form(""),
+    recorded_date: str = Form(""),
+):
+    user = current_user(request)
+    if year < 1900 or year > 9999:
+        raise HTTPException(status_code=400, detail="Invalid year.")
+    if recorded_date:
+        try:
+            date.fromisoformat(recorded_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid recorded date.")
+    with database() as connection:
+        connection.execute(
+            """
+            INSERT INTO album_metadata(user_id, year, recorded_by, recorded_date, updated_at)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT(user_id, year) DO UPDATE SET
+                recorded_by = EXCLUDED.recorded_by,
+                recorded_date = EXCLUDED.recorded_date,
+                updated_at = EXCLUDED.updated_at
+            """,
+            (user["id"], year, recorded_by.strip()[:80], recorded_date or None, int(time.time())),
+        )
+    return {"ok": True}
 
 
 @app.put("/api/stickers/{slot_id}")

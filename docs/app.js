@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const AUTH_MARKER_KEY = "album-authenticated";
   const SHARE_PARAM = new URLSearchParams(window.location.search).get("share");
   const ROUTE_YEAR = window.location.pathname.match(/-(\d{4})\/?$/)?.[1];
+  const ROUTE_SLUG = window.location.pathname.match(/^\/([a-z0-9-]+-\d{4})\/?$/)?.[1];
   let sharedMode = Boolean(SHARE_PARAM);
   let sharedToken = SHARE_PARAM;
 
@@ -53,6 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sharedMode) return;
     activeYear = Number(year);
     coverYear.textContent = activeYear;
+    await loadAlbumMetadata();
     await setupStickerUploads();
     await loadCoverIcon(activeYear);
   }
@@ -215,9 +217,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const year = baseUrl.match(/-(\d{4})$/)?.[1];
     const formData = new FormData();
     formData.append("year", year);
+    formData.append("slug", `${slugifyUsername(recordedBy.value.trim())}-${year}`);
+    formData.append("recorded_by", recordedBy.value.trim());
+    formData.append("recorded_date", recordedDate.value);
     const response = await apiRequest("/api/share", { method: "POST", body: formData });
-    const { token } = await response.json();
-    return `${baseUrl}?share=${encodeURIComponent(token)}`;
+    await response.json();
+    return baseUrl;
+  }
+
+  async function saveAlbumMetadata() {
+    if (sharedMode || !signedIn) return;
+    const formData = new FormData();
+    formData.append("recorded_by", recordedBy.value.trim());
+    formData.append("recorded_date", recordedDate.value);
+    await apiRequest(`/api/albums/${activeYear}`, { method: "PUT", body: formData });
+  }
+
+  async function loadAlbumMetadata() {
+    if (sharedMode || !signedIn) return;
+    const response = await apiRequest(`/api/albums/${activeYear}`);
+    const metadata = await response.json();
+    recordedBy.value = metadata.recorded_by || "";
+    recordedDate.value = metadata.recorded_date || "";
+    localStorage.setItem("album-recorded-by", recordedBy.value);
+    localStorage.setItem("album-recorded-date", recordedDate.value);
+    updateSharedAlbumUrl();
   }
 
   function updateSharedAlbumUrl() {
@@ -246,6 +270,12 @@ document.addEventListener("DOMContentLoaded", () => {
   recordedDate.addEventListener("input", () => {
     localStorage.setItem("album-recorded-date", recordedDate.value);
     updateSharedAlbumUrl();
+  });
+  recordedBy.addEventListener("change", () => {
+    saveAlbumMetadata().catch((error) => alert(error.message));
+  });
+  recordedDate.addEventListener("change", () => {
+    saveAlbumMetadata().catch((error) => alert(error.message));
   });
   updateSharedAlbumUrl();
 
@@ -399,10 +429,13 @@ document.addEventListener("DOMContentLoaded", () => {
       accountButton.classList.add("hidden");
       try {
         const response = await apiRequest(`/api/share/${encodeURIComponent(sharedToken)}`);
-        const { year } = await response.json();
+        const { year, recorded_by, recorded_date } = await response.json();
         if (!ROUTE_YEAR || Number(ROUTE_YEAR) !== year) throw new Error("Shared album year mismatch.");
         activeYear = year;
         coverYear.textContent = activeYear;
+        recordedBy.value = recorded_by || "";
+        recordedDate.value = recorded_date || "";
+        applySharedPermissions();
         await setupStickerUploads();
         await loadCoverIcon(activeYear);
         return true;
@@ -417,6 +450,31 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     }
+    if (ROUTE_SLUG) {
+      sharedMode = true;
+      sharedToken = null;
+      signedIn = false;
+      authScreen.classList.add("hidden");
+      accountButton.classList.add("hidden");
+      try {
+        const response = await apiRequest(`/api/public/${encodeURIComponent(ROUTE_SLUG)}`);
+        const { year, recorded_by, recorded_date } = await response.json();
+        if (!ROUTE_YEAR || Number(ROUTE_YEAR) !== year) throw new Error("Published album year mismatch.");
+        activeYear = year;
+        coverYear.textContent = activeYear;
+        recordedBy.value = recorded_by || "";
+        recordedDate.value = recorded_date || "";
+        applySharedPermissions();
+        await setupStickerUploads();
+        await loadCoverIcon(activeYear);
+        return true;
+      } catch (error) {
+        alert(error.message);
+        applySharedPermissions();
+        await setupStickerUploads();
+        return false;
+      }
+    }
     try {
       const response = await apiRequest("/api/me");
       const user = await response.json();
@@ -428,22 +486,15 @@ document.addEventListener("DOMContentLoaded", () => {
       accountButton.setAttribute("aria-label", isEnglish ? `Sign out of ${user.email}` : `Sair de ${user.email}`);
       document.querySelectorAll(".example-year").forEach((card) => card.remove());
       await loadRealYears();
+      try {
+        await loadAlbumMetadata();
+      } catch (error) {
+        console.warn("Não foi possível carregar os dados do álbum:", error);
+      }
       await setupStickerUploads();
       await loadCoverIcon(activeYear);
       return true;
     } catch (_) {
-      if (localStorage.getItem(AUTH_MARKER_KEY) === "1") {
-        signedIn = true;
-        authScreen.classList.add("hidden");
-        accountButton.classList.remove("hidden");
-        const isEnglish = document.body.dataset.language === "en";
-        accountButton.textContent = isEnglish ? "Sign out" : "Sair";
-        accountButton.setAttribute("aria-label", isEnglish ? "Sign out" : "Sair");
-        await loadRealYears();
-        await setupStickerUploads();
-        await loadCoverIcon(activeYear);
-        return true;
-      }
       signedIn = false;
       authScreen.classList.add("hidden");
       accountButton.classList.add("hidden");
@@ -579,8 +630,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function getYearIcon(year) {
-    if (sharedMode) {
+    if (sharedMode && sharedToken) {
       const response = await apiRequest(`/api/shared/${encodeURIComponent(sharedToken)}/${encodeURIComponent(`${year}:year-icon`)}`);
+      if (response.status === 204) return null;
+      return await response.blob();
+    }
+    if (ROUTE_SLUG) {
+      const response = await apiRequest(`/api/public/${encodeURIComponent(ROUTE_SLUG)}/${encodeURIComponent(`${year}:year-icon`)}`);
       if (response.status === 204) return null;
       return await response.blob();
     }
@@ -646,8 +702,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function getSticker(slotId) {
-    if (sharedMode) {
+    if (sharedMode && sharedToken) {
       const response = await apiRequest(`/api/shared/${encodeURIComponent(sharedToken)}/${encodeURIComponent(`${activeYear}:${slotId}`)}`);
+      if (response.status === 204) return null;
+      return await response.blob();
+    }
+    if (ROUTE_SLUG) {
+      const response = await apiRequest(`/api/public/${encodeURIComponent(ROUTE_SLUG)}/${encodeURIComponent(`${activeYear}:${slotId}`)}`);
       if (response.status === 204) return null;
       return await response.blob();
     }

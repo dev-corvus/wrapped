@@ -910,6 +910,18 @@ document.addEventListener("DOMContentLoaded", () => {
     pageFlip.loadFromHTML(document.querySelectorAll(".page"));
     bookElement.style.display = "block";
 
+    const render = pageFlip.getRender();
+    const originalDrawBottomPage = render.drawBottomPage;
+    render.drawBottomPage = function () {
+      if (this.orientation === "portrait" && this.direction === 1 && this.bottomPage) {
+        const density = this.flippingPage ? this.flippingPage.getDrawingDensity() : null;
+        this.bottomPage.getElement().style.zIndex = (this.getSettings().startZIndex + 3).toString(10);
+        this.bottomPage.draw(density);
+        return;
+      }
+      originalDrawBottomPage.call(this);
+    };
+
     document.querySelectorAll(".page").forEach((page, index) => {
       page.addEventListener("mousedown", (event) => {
         if (event.target.closest("button, a")) return;
@@ -978,16 +990,33 @@ document.addEventListener("DOMContentLoaded", () => {
       const totalPages = pageFlip.getPageCount();
       btnPrev.classList.toggle("hidden", currentPage === 0);
       btnNext.classList.toggle("hidden", currentPage === totalPages - 1);
+      if (currentPage === 0) pageFlip.getPage(0).setDensity("hard");
     });
 
     pageFlip.on("changeState", (event) => {
       if (event.data === "flipping" && !isMuted) playPaperTurnSound();
     });
 
-    btnPrev.addEventListener("click", () => pageFlip.flipPrev());
+    const flipPreviousPage = () => {
+      if (pageFlip.getOrientation() === "portrait" && window.matchMedia("(max-width:768px)").matches) {
+        const collection = pageFlip.getPageCollection();
+        const currentPage = pageFlip.getCurrentPageIndex();
+        const originalGetBottomPage = collection.getBottomPage;
+        collection.getBottomPage = function (direction) {
+          if (direction === 1) return collection.getPage(currentPage);
+          return originalGetBottomPage.call(collection, direction);
+        };
+        const bounds = pageFlip.getBoundsRect();
+        pageFlip.getFlipController().flip({ x: bounds.left + 10, y: bounds.top + 1 });
+        collection.getBottomPage = originalGetBottomPage;
+      } else {
+        pageFlip.flipPrev("top");
+      }
+    };
+    btnPrev.addEventListener("click", flipPreviousPage);
     btnNext.addEventListener("click", () => pageFlip.flipNext());
     document.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") pageFlip.flipPrev();
+      if (event.key === "ArrowLeft") flipPreviousPage();
       if (event.key === "ArrowRight") pageFlip.flipNext();
     });
     document.querySelectorAll(".index-item").forEach((item) => {

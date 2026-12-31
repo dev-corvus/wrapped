@@ -382,7 +382,18 @@ html[data-theme="dark"] .index-icon { background:#fffaf1; }
   .index-item { min-height:54px; grid-template-columns:38px 38px 1fr auto; }
   .index-item strong { font-size:.88rem; }
   .year-card { min-height:72px; grid-template-columns:68px 1fr; }
-  .nav-btn { top:auto; bottom:max(12px, env(safe-area-inset-bottom)); width:44px; height:44px; transform:none; }
+  .nav-btn {
+    position:fixed;
+    z-index:2147483647;
+    top:auto;
+    bottom:max(12px, env(safe-area-inset-bottom));
+    width:44px;
+    height:44px;
+    transform:none;
+    touch-action:manipulation;
+    pointer-events:auto;
+    -webkit-tap-highlight-color:transparent;
+  }
   .nav-btn-left { left:12px; } .nav-btn-right { right:12px; }
   .nav-btn-left:hover, .nav-btn-right:hover { transform:scale(1.05); }
   .sound-btn {

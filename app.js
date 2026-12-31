@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const DB_NAME = "memory-album";
   const DB_STORE = "stickers";
   let signedIn = false;
+  let accountEmail = "";
   let signupMode = false;
   const currentYear = new Date().getFullYear();
   let activeYear = currentYear;
@@ -361,6 +362,18 @@ document.addEventListener("DOMContentLoaded", () => {
       staticTextNodes.push(textNode);
       staticOriginalText.push(textNode.textContent);
     }
+
+  }
+
+  function updateAccountButton(language) {
+    const isEnglish = language === "en";
+    if (signedIn && accountEmail) {
+      accountButton.textContent = isEnglish ? "Sign out" : "Sair";
+      accountButton.setAttribute("aria-label", isEnglish ? `Sign out of ${accountEmail}` : `Sair de ${accountEmail}`);
+      return;
+    }
+    accountButton.textContent = isEnglish ? "Log in / Sign up" : "Entrar / Criar conta";
+    accountButton.setAttribute("aria-label", isEnglish ? "Log in or sign up" : "Entrar ou criar conta");
   }
 
   function applyLanguage(language) {
@@ -371,6 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const original = staticOriginalText[index].trim();
       node.textContent = language === "en" ? (translations[original] || original) : staticOriginalText[index];
     });
+    updateAccountButton(language);
     languageToggle.textContent = language === "en" ? "PT-BR" : "EN";
     languageToggle.setAttribute("aria-label", language === "en" ? "Switch to Portuguese" : "Switch to English");
     languageToggle.title = language === "en" ? "Português" : "English";
@@ -479,11 +493,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await apiRequest("/api/me");
       const user = await response.json();
       signedIn = true;
+      accountEmail = user.email;
       authScreen.classList.add("hidden");
       accountButton.classList.remove("hidden");
-      const isEnglish = document.body.dataset.language === "en";
-      accountButton.textContent = isEnglish ? "Sign out" : "Sair";
-      accountButton.setAttribute("aria-label", isEnglish ? `Sign out of ${user.email}` : `Sair de ${user.email}`);
+      updateAccountButton(document.body.dataset.language);
       document.querySelectorAll(".example-year").forEach((card) => card.remove());
       await loadRealYears();
       try {
@@ -496,8 +509,10 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     } catch (_) {
       signedIn = false;
+      accountEmail = "";
       authScreen.classList.add("hidden");
-      accountButton.classList.add("hidden");
+      accountButton.classList.remove("hidden");
+      updateAccountButton(document.body.dataset.language);
       await setupStickerUploads();
       return false;
     }
@@ -555,6 +570,19 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   accountButton.addEventListener("click", async () => {
+    if (!signedIn) {
+      signupMode = false;
+      const isEnglish = document.body.dataset.language === "en";
+      authTitle.textContent = isEnglish ? "Sign in to the album" : "Entrar no álbum";
+      authDescription.textContent = isEnglish
+        ? "Access your memories from any device."
+        : "Acesse suas lembranças em qualquer dispositivo.";
+      authSubmit.textContent = isEnglish ? "Sign in" : "Entrar";
+      authSwitch.textContent = isEnglish ? "Create account" : "Criar uma conta";
+      authError.textContent = "";
+      authScreen.classList.remove("hidden");
+      return;
+    }
     try {
       await apiRequest("/api/logout", { method: "POST" });
       localStorage.removeItem(AUTH_MARKER_KEY);
